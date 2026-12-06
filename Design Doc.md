@@ -16,27 +16,43 @@ This game split off from the stealth "Agent" concept (`Projects\Agent Game`). Th
 ---
 
 ## Player moves
-*Updated 12/05/2026.* Full detail in **[Combat & Controls](Combat%20%26%20Controls.md)**. Everything here is playable in the **[test room](prototype/test-room.html)**.
+*Updated 12/06/2026.* Full detail and numbers in **[Combat & Controls](Combat%20%26%20Controls.md)**. Everything here is built and playable in the **[test room](prototype/test-room.html)**, which is the source of truth.
 
-- **Movement:** run, jump, double jump, Mega Man X dash and dash jump, 8-way air dash, double-tap dashes (including straight up and down), wall slide and wall kick, climb any wall, hang from ceilings, crouch, slide into crawl.
-- **Grapple (RT):** aim with stick or d-pad, length set by how long you hold, sticks to any surface, pull in or swing, stick to walls and ceilings on arrival.
-- **Shooting (X):** Contra 8-way aim, charge shot, works while crawling, climbing, hanging and swinging.
-- **Melee (Y):** combo, launcher, sweep, air attack, dive, dash strike, plus attacks while crawling, hanging, swinging and climbing. Motion specials: Rush kick and Rising strike. TMNT-style combos: 4-hit combo, heavy swing, power spin, shoulder tackle, air combo, grab slams and throws, quick-rise.
-- **Defense (LT):** electromagnetic shield block; the dash is a shield bash.
-- **Energy levels:** Normal, then Fire, then Lightning as upgrades, for all energy effects and shots.
+- **Movement:** run, jump, double jump, Mega Man X dash and dash jump, 8-way air dash, double-tap dashes (including straight up and down), wall slide and wall kick, climb any wall, hang from ceilings hand over hand, crouch, slide into crawl, drop through platforms.
+- **Grapple (RT):** aim with the stick (any angle) or d-pad (8 ways), length set by how long you hold, sticks to any surface, pull in or swing, stay on walls and ceilings on arrival. Yanks light enemies to you; pulls you to heavy ones.
+- **Shooting (X):** Contra 8-way aim, charge shot, three shot weapons (Shot, Spread, Arc). Works while crawling, climbing, hanging and swinging.
+- **Melee (Y):** fists and kicks by default, three melee weapons (Fast, Heavy, Reach). 4-hit combo, uppercut launcher, sweep, shoulder tackle, air combo, low jab, and kicks while hanging, swinging and climbing. Grabs with slams and throws. Quick-rise.
+- **Sword:** the sword on the hero's back comes out for the big moves: the combo finisher slash, the downward air slash, the draw-and-cut (hold Y), the whirlwind (Y + A), the plunging stab (Down + Y in the air) and the rising sword slash special.
+- **Specials:** Rush kick (↓ ↘ → + Y) and Rising sword slash (→ ↓ ↘ + Y), on the ground or once per jump.
+- **Defense (LT):** an EM shield that blocks from the front; the dash is a shield bash.
+- **Hit pause:** a 1-frame freeze on melee hits and throws (tunable), none on shots.
+- **Energy levels:** Normal, then Fire (2x damage), then Lightning (3.5x) as upgrades, for all energy effects, the sword and shots.
 
 **Feel:** aggressive and up close, with precise Mega Man X movement that never stops during a fight.
 
 ### Controls
-Modern controller: **A** jump, **B** dash, **X** shoot (hold to charge), **Y** melee, **LT** block, **RT** grapple, **LB** shot weapons, **RB** melee weapons, **d-pad** move/aim/motions.
+Modern controller: **A** jump, **B** dash, **X** shoot (hold to charge), **Y** melee, **LT** block, **RT** grapple, **LB** shot weapons, **RB** melee weapons, **d-pad or stick** move/aim/motions. Every action has its own button.
+
+### Hero
+A **metallic cyborg ninja** (it went robot, then exoskeleton, then settled here): silver plates over a black gunmetal suit, cyan glow lines and core, a hooded silver face mask with a glowing eye slit, a red headband and a red scarf that trails with speed, and a sword in a scabbard on the back. Drawn in code for now. See §10 of [Combat & Controls](Combat%20%26%20Controls.md).
 
 ---
 
 ## Enemies: fodder and fighters
-*Added 12/05/2026 (David's direction).* Weak enemies go down in a few hits or shots, keeping the Contra pace. Strong enemies need fighting-game moves: they block, absorb hits and counter, and you beat them with specials, grabs and combos. See §3 of [Combat & Controls](Combat%20%26%20Controls.md).
+*Added 12/05/2026 (David's direction); the roster below is built in the test room.* Weak enemies go down in a few hits or shots, keeping the Contra pace. Strong enemies block, poise through hits or punish, and you beat them with combos, grabs, guard breaks and specials. Full stats in §9 of [Combat & Controls](Combat%20%26%20Controls.md).
+
+| Enemy | Role | HP | Answer |
+|---|---|---|---|
+| Soldier (orange) | Fodder. High shooters stand (crouch under), low shooters crouch (jump over) | 4 | A few shots or hits; grab or yank it |
+| Drone (blue-grey) | Flier. Hovers and fires aimed shots | 3 | Shoot it or yank it in with the grapple |
+| Heavy (grey) | Armored. Poise: shrugs off light hits. Ground slam sends shockwaves along the floor | 24 | Strong hits, Fire or Lightning; jump or block the wave |
+| Fighter (purple) | Brawler. Guards from the front, winds up, strikes, then is open | 40 | Guard break, grab, specials, punish |
+| Kicker (teal) | Fast fighter. Anti-air jump kick, hops back | 28 | Same as the fighter; don't jump in carelessly |
+
+The test arena is deliberately crowded; real levels should space encounters out.
 
 ## Enemies: armor tiers
-*Under review:* the table below predates the fodder/fighter direction and the expanded weapon list. A proposed change is for tiers to describe how strong an enemy is (weak = fodder, medium = blocks, heavy = poise and counters) instead of which tool hurts it. Not yet decided.
+*Under review:* the table below predates the fodder/fighter direction and the enemy roster in the test room. In the test room, how strong an enemy is already works like the proposed change: weak = fodder (soldier, drone), medium = blocks (fighter, kicker), heavy = poise (heavy), and every tool hurts every enemy. Whether to keep the tool-based tiers below is not yet decided.
 
 Enemy *type* (ground or air) doesn't change the rules, because the buster already hits fliers. **Armor** decides what works:
 
@@ -60,7 +76,8 @@ Enemy *type* (ground or air) doesn't change the rules, because the buster alread
   - Buster tree goes up to "chips heavy armor"
 - **Enemies scale through the game.** A late-game weak enemy can be as tough as an early heavy enemy, but you've grown too, so it still *feels* weak.
 - The armor tier rules stay the same throughout the game; only the numbers (health and damage) scale.
-- **Build first, lock later (12/05/2026):** every mechanic is built and working first, then locked behind unlocks. Air dash and climbing are on from the start for now; each ability gets an on/off switch so unlocking it later is just flipping that switch.
+- **Build first, lock later (12/05/2026):** every mechanic is built and working first, then locked behind unlocks. In the test room every ability is on; double jump, double-tap dash, air dash, climbing and the grapple each have an on/off switch so unlocking them later is just flipping that switch.
+- **Energy levels** (Normal, Fire, Lightning) are upgrades: each hits harder and looks bigger.
 
 ---
 
@@ -96,7 +113,7 @@ Occasional shmup-style sections, like Contra's perspective changes:
 ---
 
 ## Setting
-**Undecided.** Cyberpunk was the working direction (a vertical megacity, neon, rain, Blade Runner vehicles), but it's open now that the Agent game has its own high-tech world.
+**Undecided.** Cyberpunk was the working direction (a vertical megacity, neon, rain, Blade Runner vehicles), but it's open now that the Agent game has its own high-tech world. The test room uses a dark night-city backdrop and the hero is a cyborg ninja, which fit a cyberpunk setting but don't decide it.
 
 ---
 
@@ -113,9 +130,15 @@ Occasional shmup-style sections, like Contra's perspective changes:
 5. **What unlocks hidden rooms:** movement abilities, NPC rewards, something else?
 6. **Vehicle progression:** separate upgrades, or shared with the player's stats?
 7. **Title:** undecided.
-8. **Combat open questions:** see section 12 of [Combat & Controls](Combat%20%26%20Controls.md) (effects, quick-slot count, melee roster, weapon energy, how weapons are acquired, armor tiers vs. fodder and fighters, specials roster).
+8. **Combat open questions:** see §13 of [Combat & Controls](Combat%20%26%20Controls.md) (sword vs. melee weapons, unlock order, art, shot effects, weapon rosters, weapon energy, how weapons are acquired, armor tiers vs. the enemy roster).
+9. **Engine:** browser JavaScript (keeps the test room code) or Godot (a full port).
+
+---
+
+## Prototype: the test room
+`prototype/test-room.html` is one playable browser file with the full moveset, all five enemy types, a tuning board and the three energy levels. Left to right, the room has: a starting area with a low ceiling to hang from and a block to climb, a wall kick shaft, a crawl tunnel, a staircase of drop-through platforms, a grapple pit with hook points and a drone over it, and the arena (two soldiers, another drone, a heavy, a fighter and a kicker).
 
 ---
 
 ## Next step
-The movement test room is built (`prototype/test-room.html`). Melee combos are in (TMNT-inspired). Next: **enemies** (bodies, a flier, a heavy armored enemy, a second fighter), then a small real level.
+The test room is done (moves, sword, enemies, hit pause, energy levels). Next: choose the engine and agree on a project structure, rebuild the test room in it with the same tuning and automated tests, then build a small real level with spaced-out encounters, ability unlocks and progression.

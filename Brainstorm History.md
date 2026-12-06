@@ -98,7 +98,36 @@ Built a playable test room and changed things by feel:
 
 ---
 
-## 5. Status at the end of the brainstorm
+## 5. Test room: enemies, hit pause, the look and the sword (12/05/2026)
+
+Later in the test room work, the enemy roster, hit pause, the hero's look and the sword moves went in:
+
+| Change | Outcome |
+|---|---|
+| Enemy roster: soldiers (high and low shooters), a hovering drone, an armored heavy with a floor shockwave, the purple fighter and a fast teal kicker | **Added**: covers weak to strong |
+| Heavy poise: light hits do half damage and don't flinch it | **Added** |
+| Grabs work on soldiers, fighters and kickers; heavies and fliers can't be grabbed | **Changed** from "any enemy" |
+| Grapple on enemies: soldiers and drones get yanked; fighters, kickers and heavies pull you in | **Kept** |
+| Hit pause on melee hits and throws, tunable 0 to 6 frames, 1 less when blocked, none on shots | **Added**, default 1 frame |
+| Hero look: robot, then exoskeleton, then a metallic cyborg ninja (silver plates, black suit, cyan glow, red headband and scarf, sword on the back) | **Kept** the cyborg ninja |
+| The sword comes out for the big moves; fists and kicks stay the default | **Kept** |
+| Heavy swing became the sword draw-and-cut (hand to the hilt while holding) | **Changed** |
+| Power spin became the sword whirlwind | **Changed** |
+| 4th combo hit and the 2nd air combo hit became sword slashes | **Changed** |
+| Dive became the plunging sword stab | **Changed** |
+| Rising strike became the rising sword slash | **Changed** |
+| Dash strike became the shoulder tackle | **Changed** |
+| Sword hits reach further and do more guard damage; the scabbard shows empty while the sword is out | **Added** |
+| Arena crowding: standing still cost about 78 HP in 10 seconds | **Noted**: real levels should space encounters out |
+
+---
+
+## 6. Status at the end of the brainstorm (10/07/2026)
 - `Design Doc.md` created as the main reference.
 - Nothing built yet. No code or prototype.
 - Planned next step: a **browser prototype** of the test room (all moves, one enemy per armor tier including a flier, debug toggle for armor-breaking upgrades), or work through the open decisions starting with the setting.
+
+## 7. Status now (12/06/2026)
+- The playable test room (`prototype/test-room.html`) has the full moveset, the sword moves, five enemy types, hit pause, the three energy levels and a tuning board. It is the source of truth for combat and controls.
+- `Combat & Controls.md` and `Design Doc.md` match the test room.
+- Next: choose the engine, agree on a project structure, and rebuild the test room in it with the same tuning and automated tests.
