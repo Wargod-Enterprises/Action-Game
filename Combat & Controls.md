@@ -93,7 +93,7 @@ Air dash, double jump, double-tap dash, climbing and the grapple each have an on
 
 ## 3. Grappling hook (RT) [DECIDED]
 
-The grapple is a hold-to-throw hook. Tapping pulls you in; holding lets you swing. It is described as "pull in", never "zip" or "reel in".
+The grapple is a hold-to-throw hook. Tapping pulls you in; holding lets you swing.
 
 - **Aim:** the stick gives any angle; the d-pad gives 8 directions; no direction = straight ahead. You can still change the angle until the hook has flown 60 px. No lock-on, no target marker, no surface search.
 - **Length is how long you hold RT,** like the dash. The hook flies at 15 px per frame only while RT is held, up to 230 px. Let go before it hooks and it comes back.
