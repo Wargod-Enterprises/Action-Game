@@ -7,37 +7,37 @@
 ---
 
 ## Core idea
-A **Mega Man-style action platformer** with **beat-'em-up** close combat, **Contra** intensity and **metroidvania** exploration, driven by **RPG-style progression** (skill trees and scaling enemies).
+A **Mega Man X-style action platformer** with **Contra** shooting and intensity, **metroidvania** exploration, **fighting-game** moves and **beat-'em-up** close combat, driven by **RPG-style progression** (skill trees and scaling enemies).
 
-> Mega Man movement and shooting + Contra intensity + beat-'em-up dash/melee + metroidvania exploration + skill-tree progression.
+> Mega Man X movement + Contra shooting + Metroid exploration + fighting-game specials + skill-tree progression.
 
 This game split off from the stealth "Agent" concept (`Projects\Agent Game`). This one is about power growth and aggressive action, and the Agent game is about scanning, planning and stealth.
 
 ---
 
 ## Player moves
-| Move | Notes |
-|---|---|
-| Run, jump | Mega Man feel: tight, responsive |
-| **Wall jump** | Movement and exploration |
-| **Dash** | Movement, and it **does damage** (beat-'em-up feel) |
-| **Melee** | Close-range attack |
-| **Buster** | Standard shot; hits ground and air enemies |
-| **Charge shot** | Hold to charge; the heavy hitter |
+*Updated 12/05/2026.* Full detail in **[Combat & Controls](Combat%20%26%20Controls.md)**. Everything here is playable in the **[test room](prototype/test-room.html)**.
 
-**Feel:** aggressive and up close. Dash and melee should be fun enough that you *want* to get in close, with the buster and charge shot as what you fall back on for tougher armor.
+- **Movement:** run, jump, double jump, Mega Man X dash and dash jump, 8-way air dash, double-tap dashes (including straight up and down), wall slide and wall kick, climb any wall, hang from ceilings, crouch, slide into crawl.
+- **Grapple (RT):** aim with stick or d-pad, length set by how long you hold, sticks to any surface, pull in or swing, stick to walls and ceilings on arrival.
+- **Shooting (X):** Contra 8-way aim, charge shot, works while crawling, climbing, hanging and swinging.
+- **Melee (Y):** combo, launcher, sweep, air attack, dive, dash strike, plus attacks while crawling, hanging, swinging and climbing. Motion specials: Rush kick and Rising strike. TMNT-style combos: 4-hit combo, heavy swing, power spin, shoulder tackle, air combo, grab slams and throws, quick-rise.
+- **Defense (LT):** electromagnetic shield block; the dash is a shield bash.
+- **Energy levels:** Normal, then Fire, then Lightning as upgrades, for all energy effects and shots.
 
-### Weapons, melee & controls
-Full detail lives in **[Combat & Controls](Combat%20%26%20Controls.md)**. Summary:
-- **Buttons:** Melee, Shoot (hold to charge), Jump, Dash, L (shot weapons), R (melee weapons), d-pad.
-- **Switching:** tap L or R to cycle quick slots during action (the game keeps running). Hold to open that weapon menu for setting up before a fight (the game fully pauses).
-- **Ranged:** a straight default shot plus weapon types by trajectory (stream, spread, homing, placed, arc, boomerang, ricochet). Charge works on any equipped shot.
-- **Melee:** dash body attack plus melee weapons, with a beat-'em-up moveset on one button.
-- **Separate from both:** shield (defense) and claw (grapple).
+**Feel:** aggressive and up close, with precise Mega Man X movement that never stops during a fight.
+
+### Controls
+Modern controller: **A** jump, **B** dash, **X** shoot (hold to charge), **Y** melee, **LT** block, **RT** grapple, **LB** shot weapons, **RB** melee weapons, **d-pad** move/aim/motions.
 
 ---
 
+## Enemies: fodder and fighters
+*Added 12/05/2026 (David's direction).* Weak enemies go down in a few hits or shots, keeping the Contra pace. Strong enemies need fighting-game moves: they block, absorb hits and counter, and you beat them with specials, grabs and combos. See §3 of [Combat & Controls](Combat%20%26%20Controls.md).
+
 ## Enemies: armor tiers
+*Under review:* the table below predates the fodder/fighter direction and the expanded weapon list. A proposed change is for tiers to describe how strong an enemy is (weak = fodder, medium = blocks, heavy = poise and counters) instead of which tool hurts it. Not yet decided.
+
 Enemy *type* (ground or air) doesn't change the rules, because the buster already hits fliers. **Armor** decides what works:
 
 | Armor | Hurt by (at the start of the game) |
@@ -60,6 +60,7 @@ Enemy *type* (ground or air) doesn't change the rules, because the buster alread
   - Buster tree goes up to "chips heavy armor"
 - **Enemies scale through the game.** A late-game weak enemy can be as tough as an early heavy enemy, but you've grown too, so it still *feels* weak.
 - The armor tier rules stay the same throughout the game; only the numbers (health and damage) scale.
+- **Build first, lock later (12/05/2026):** every mechanic is built and working first, then locked behind unlocks. Air dash and climbing are on from the start for now; each ability gets an on/off switch so unlocking it later is just flipping that switch.
 
 ---
 
@@ -112,9 +113,9 @@ Occasional shmup-style sections, like Contra's perspective changes:
 5. **What unlocks hidden rooms:** movement abilities, NPC rewards, something else?
 6. **Vehicle progression:** separate upgrades, or shared with the player's stats?
 7. **Title:** undecided.
-8. **Combat open questions:** see section 9 of [Combat & Controls](Combat%20%26%20Controls.md) (effects, quick-slot count, melee roster, weapon energy, shield button, how weapons are acquired).
+8. **Combat open questions:** see section 12 of [Combat & Controls](Combat%20%26%20Controls.md) (effects, quick-slot count, melee roster, weapon energy, how weapons are acquired, armor tiers vs. fodder and fighters, specials roster).
 
 ---
 
 ## Next step
-**Test room prototype:** move, jump, wall jump, dash, melee, buster, charge, with one enemy per armor tier (including a flier) and a debug toggle to simulate upgrades that break armor.
+The movement test room is built (`prototype/test-room.html`). Melee combos are in (TMNT-inspired). Next: **enemies** (bodies, a flier, a heavy armored enemy, a second fighter), then a small real level.

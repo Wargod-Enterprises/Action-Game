@@ -48,7 +48,57 @@ See `Design Doc.md`.
 
 ---
 
-## 3. Status at the end of the brainstorm
+## 3. Controls redesign (11/23/2026 to 12/05/2026)
+
+| # | Idea | Outcome |
+|---|---|---|
+| 1 | Weak enemies die in a few hits; strong enemies need fighting-game moves | **Kept** (fodder and fighters) |
+| 2 | Fighting moves from motion inputs on the attack buttons (quarter-circle + Melee), not light/medium/heavy or punch/kick, so Jump keeps its own button | **Kept** |
+| 3 | A separate Special button | **Cut** in favor of motions on Melee and Shoot |
+| 4 | Motion specials in the air too | **Kept** |
+| 5 | Mega Man X movement (dash, dash jump, air dash, wall jump) + Contra 8-way aim and prone (changed to crouch) + Metroid Morph Ball (changed to crawl) + specials | **Kept** |
+| 6 | Standing-still aim button | **Cut** |
+| 7 | Down + Dash = slide into crawl | **Kept** |
+| 8 | Climb any wall | **Kept**, on from the start |
+| 9 | Air dash and climbing on from the start; build mechanics first, lock them later | **Kept** |
+| 10 | Grappling hook | **Kept** for movement and combat, on RT |
+| 11 | Shoot on X, Melee on Y (swapped) | **Kept** |
+| 12 | Block by holding away from the enemy | **Changed** to LT so movement isn't hindered |
+| 13 | Grab by holding toward a close enemy + Melee, on any enemy | **Kept** |
+| 14 | Move slower while blocking; block in the air | **Kept** |
+
+---
+
+## 4. Test room session (12/05/2026)
+
+Built a playable test room and changed things by feel:
+
+| Change | Outcome |
+|---|---|
+| Double jump, double-tap dashes (left, right, up; down in the air) | **Added** |
+| Dash works exactly like Mega Man X: hold to keep going, release to stop, no buffering | **Kept** after trying other versions |
+| Air dash in 8 directions, same speed and distance as ground dash | **Kept** |
+| Air dash could be cut short by another direction | **Removed** |
+| Shoot-button motion special (fireball) | **Removed**: the charge shot is Shoot's special |
+| Grapple: aim assist and target marker | **Tried, removed**; analog stick aiming plus a short re-aim window instead |
+| Grapple length set by how long RT is held; sticks to any surface including drop-through platforms | **Kept** |
+| Grapple to a wall or ceiling, hold toward it to stick; hold RT to stay hanging from it | **Kept** |
+| Climbing that grabs while rising from a wall kick | **Fixed**: kicks chain fast |
+| Melee while crawling, hanging, swinging and climbing | **Added** |
+| Melee presses remembered, any action cancels recovery, stance chosen per attack | **Added** |
+| Rush strike changed to a flying Rush kick | **Kept** |
+| Character art with animated arms and legs | **Added** (placeholder) |
+| Block became an electromagnetic shield; dash became a shield bash | **Kept** |
+| Energy look upgrades: Normal, then Fire, then Lightning | **Kept** |
+| Move names popping up on screen | **Removed** |
+| TMNT-style combos (4-hit, heavy swing, power spin, tackle, air combo, grab slams, quick-rise) | **Added** |
+| Moves costing health | **Removed**: no move costs health |
+| Turning around moves only a pixel first | **Added** |
+| Each energy level hits much harder (2x Fire, 3.5x Lightning) | **Added** |
+
+---
+
+## 5. Status at the end of the brainstorm
 - `Design Doc.md` created as the main reference.
 - Nothing built yet. No code or prototype.
 - Planned next step: a **browser prototype** of the test room (all moves, one enemy per armor tier including a flier, debug toggle for armor-breaking upgrades), or work through the open decisions starting with the setting.
