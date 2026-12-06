@@ -102,5 +102,7 @@ Then: levels with spaced-out encounters, ability unlocks and progression.
 - [x] Step 1 (12/06/2026): movement, level files and the hero's look. The test room loads from `levels/test-room.json`. Parity tests show the hero matches the prototype on every frame across 10 spots in the room (random button runs and scripted moves).
 - [ ] Step 2: level editor.
 
-## Known issues kept from the prototype
-- **Dash jump from a ground dash:** pressing Jump during a dash leaves the ground at run speed (2.6), not dash speed (5.2). The hero is still on the ground on the frame after the jump, and that clears the dash jump. Running off a ledge mid-dash, or holding B and pressing Jump from standing, does keep dash speed. Kept for now so the rebuild matches the prototype; waiting on David's call.
+## Fixes made on purpose
+Changes from the prototype that David asked for. The prototype file stays unchanged; the parity tests apply the same fixes to it (`tests/prototype.js`) and check everything else still matches.
+
+- **Dash jump (12/06/2026):** pressing Jump during a ground dash now keeps dash speed in the air, like Mega Man X. The hero leaves the ground on the frame Jump is pressed, the same as a jump from standing. The prototype waited one frame on the ground, which cleared the dash jump and dropped to run speed.

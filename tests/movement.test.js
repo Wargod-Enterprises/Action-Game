@@ -57,13 +57,24 @@ test('holding B and pressing Jump from standing is a dash jump', () => {
   assert.equal(G.player.vx, G.cfg.dashSpeed);
 });
 
-// KNOWN ISSUE in the prototype (kept for now so the feel matches it exactly):
-// pressing Jump during a ground dash leaves at run speed, because the hero is still on the
-// ground on the next frame and that clears the dash jump. Waiting on David's call.
-test('jumping out of a ground dash keeps dash speed in the air', { todo: 'prototype loses dash speed here; waiting on David' }, () => {
+// Fixed 12/06/2026 (the prototype left the ground a frame late and lost dash speed).
+test('jumping out of a ground dash keeps dash speed in the air, from the first frame', () => {
   const G = onFloor();
-  step(G, 'b r', 5); step(G, 'b r a', 3);
-  assert.equal(G.player.onG, false);
+  step(G, 'b r', 5);
+  const y0 = G.player.y;
+  step(G, 'b r a');
+  assert.ok(G.player.y < y0, 'leaves the ground on the frame Jump is pressed');
+  assert.equal(G.player.vx, G.cfg.dashSpeed);
+  for (let i = 0; i < 20; i++) {
+    step(G, 'r a');
+    assert.equal(G.player.onG, false);
+    assert.equal(G.player.vx, G.cfg.dashSpeed, `frame ${i + 2} of the dash jump`);
+  }
+});
+
+test('a dash jump from a dash with B let go still keeps dash speed', () => {
+  const G = onFloor();
+  step(G, 'b r', 5); step(G, 'b r a'); step(G, 'r a', 5);
   assert.equal(G.player.vx, G.cfg.dashSpeed);
 });
 

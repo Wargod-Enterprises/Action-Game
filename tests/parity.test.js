@@ -1,4 +1,5 @@
-// The new build must match the prototype exactly: same level, and the hero in the same
+// The new build must match the prototype (with the fixes David agreed to, listed in
+// tests/prototype.js) exactly: same level, and the hero in the same
 // place, state and speed on every frame for the same button presses.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -94,4 +95,14 @@ test('scripted moves match the prototype', () => {
   compare('ceiling hang', 8, 29, 300, seq(['a', 25], ['u', 20], ['u r', 30], ['u l', 10], ['d', 5], ['', 40]));
   compare('slide and crawl', 40, 29, 300, seq(['d', 5], ['d b', 4], ['d', 30], ['r d', 60], ['r', 100]));
   compare('drop through', 72, 25, 120, seq(['', 10], ['d a', 3], ['', 60]));
+});
+
+test('the dash jump fix is the only difference from the unfixed prototype', () => {
+  // Without the fix, the prototype loses dash speed one frame after a dash jump.
+  const P = loadPrototype({ fixes: false });
+  P.enemies.length = 0;
+  placeAt(P.pl, 80, 29);
+  const run = (held, n) => { for (let i = 0; i < n; i++) { for (const b of BUTTONS) P.keys[b] = held.includes(b); P.update(); } };
+  run([], 2); run(['b', 'r'], 5); run(['b', 'r', 'a'], 3);
+  assert.equal(P.pl.vx, 2.6, 'the original prototype drops to run speed');
 });

@@ -172,7 +172,16 @@ export function updateNormal(G, h, v, tapUp, tapDown) {
 function updateDash(G, h) {
   const pl = G.player, L = G.level;
   pl.vx = pl.face * G.cfg.dashSpeed; pl.t--;
-  if (G.input.pressed('a')) { jump(G); pl.dashJ = true; return; }
+  if (G.input.pressed('a')) {
+    // Dash jump: leave the ground this frame, like a jump from standing, so the hero is
+    // already in the air next frame and keeps dash speed (Mega Man X). Fix agreed with David
+    // on 12/06/2026; the prototype waited a frame on the ground and lost the dash speed.
+    jump(G); pl.dashJ = true;
+    gravity(G);
+    moveX(L, pl, pl.vx);
+    if (moveY(L, pl, pl.vy)) pl.vy = 0;
+    return;
+  }
   if (pl.t <= 0 || !dashHeld(G, h, 0)) { pl.st = 'normal'; return; }
   if (!blocked(L, pl, 0, 1)) { pl.st = 'normal'; pl.dashJ = true; return; }   // ran off a ledge
   moveX(L, pl, pl.vx);
