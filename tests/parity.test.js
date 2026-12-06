@@ -27,6 +27,12 @@ test('level file has the prototype enemy spawns', () => {
   for (const o of L.enemies) if (o.type !== 'drone') assert.equal(o.y, 29, 'ground enemies stand on the floor');
 });
 
+test('placed enemies sit where the prototype puts them', () => {
+  const P = loadPrototype(), L = loadLevel();
+  const ours = L.enemies.map(o => { const b = L.enemyBox(o); return [b.x, b.y, b.w, b.h]; });
+  assert.deepEqual(ours, JSON.parse(JSON.stringify(P.enemies.map(e => [e.x, e.y, e.w, e.h]))));
+});
+
 const FIELDS = ['x', 'y', 'w', 'h', 'vx', 'vy', 'rx', 'ry', 'st', 'face', 'onG', 'crouch', 'dj', 'airDash', 'airSpec', 'dashJ', 'kick', 'coyote', 'wall', 'drop', 't', 'adx', 'ady', 'sticky'];
 
 // Runs both builds side by side. script(frame) returns the held buttons for that frame.

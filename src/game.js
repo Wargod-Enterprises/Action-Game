@@ -1,4 +1,4 @@
-import { VW } from './config/constants.js';
+import { VW, VH } from './config/constants.js';
 import { Input } from './input/input.js';
 import { makeRng } from './core/rng.js';
 import { createPlayer, pcx } from './player/player.js';
@@ -11,7 +11,7 @@ export function createGame({ level, cfg, fxSeed = 1 }) {
   const G = {
     cfg, level,
     input: new Input(),
-    frame: 0, hitstop: 0, camX: 0,
+    frame: 0, hitstop: 0, camX: 0, camY: 0,
     player: null, hook: null, enemies: [], shots: [], menu: null,
     fx: { parts: [], pops: [], rng: makeRng(fxSeed) },
   };
@@ -38,5 +38,7 @@ export function update(G, state) {
   updateParticles(G);
   const pl = G.player;
   G.camX = Math.max(0, Math.min(G.level.pixelWidth - VW, pcx(pl) - VW / 2 + pl.face * 60));
+  // Levels taller than the view scroll up and down too (the test room is exactly one view tall).
+  G.camY = Math.max(0, Math.min(G.level.pixelHeight - VH, pl.y + pl.h / 2 - VH / 2));
   G.input.end();
 }

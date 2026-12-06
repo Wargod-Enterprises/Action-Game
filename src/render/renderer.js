@@ -5,7 +5,7 @@ import { drawHUD } from './hud.js';
 // Draws one picture of the game. Reads the game state, never changes it.
 export function draw(g, G) {
   drawBackground(g, G);
-  g.save(); g.translate(-Math.round(G.camX), 0);
+  g.save(); g.translate(-Math.round(G.camX), -Math.round(G.camY || 0));
   drawLevel(g, G);
   drawHero(g, G);
   drawEffects(g, G);

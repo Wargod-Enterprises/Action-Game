@@ -22,7 +22,7 @@ The test room (`prototype/test-room.html`) is rebuilt as a real project: small f
 Action-Game/
   index.html                 Pages landing page
   test-room.html             New test room (public). ?level=name loads levels/name.json
-  editor.html                Level editor (step 2)
+  editor.html                Level editor (public)
   levels/test-room.json      The test room layout as a level file
   prototype/test-room.html   Original, unchanged reference (not on the site)
   src/
@@ -30,8 +30,8 @@ Action-Game/
     game.js                  One game: hero, level, effects, update order, camera
     core/      loop.js (fixed 60 updates per second), rng.js (repeatable random), math.js
     config/    tuning.js (tuning board defaults), constants.js (fixed values),
-               tiers.js (energy levels), settings.js (browser storage)
-               later: moves.js, shots.js, enemies.js
+               tiers.js (energy levels), settings.js (browser storage), enemies.js (sizes, colours)
+               later: moves.js, shots.js
     input/     devices.js (keyboard + controller), input.js (presses, double-taps, motion history)
     world/     level.js (reads level files), collision.js (pixel-by-pixel moves, platforms)
     player/    player.js (hero and helpers), movement.js (run, jump, dash, slide, crawl),
@@ -40,13 +40,17 @@ Action-Game/
     effects/   particles.js (sparks, pop-up words)
     render/    renderer.js, background.js, level.js, hero.js (cyborg ninja), energy.js
                (energy balls, crackle, shield), effects.js, hud.js
-               later: sword.js, enemies.js, menu.js, hitboxes.js
-    editor/    (step 2) editor.js, palette.js, tools.js, properties.js, files.js
+               enemies.js (enemy bodies; step 5 adds bars and reactions)
+               later: sword.js, menu.js, hitboxes.js
+    editor/    model.js (placing, erasing, moving, resizing, undo; no page needed),
+               view.js (grid, placed objects, previews, palette icons),
+               files.js (save to a folder, download, open, browser copy), editor.js (the page)
     later:     grapple/, combat/, enemies/
   dev/         tuning-board.js (step 6)
   tests/       harness.js, prototype.js (runs the old test room in Node),
-               movement, level and parity tests; later grapple, combat, enemies, editor,
-               a random-input stress run, and Playwright screenshots
+               movement, level, parity and editor tests (npm test);
+               browser/editor.check.cjs drives both pages in a headless browser (npm run check:browser);
+               later grapple, combat, enemies and Playwright screenshot comparisons
   package.json Only for running tests
 ```
 
@@ -100,7 +104,8 @@ Then: levels with spaced-out encounters, ability unlocks and progression.
 ## Status
 - [x] Docs match the test room (merged 12/06/2026).
 - [x] Step 1 (12/06/2026): movement, level files and the hero's look. The test room loads from `levels/test-room.json`. Parity tests show the hero matches the prototype on every frame across 10 spots in the room (random button runs and scripted moves).
-- [ ] Step 2: level editor.
+- [x] Step 2 (12/06/2026): level editor at `editor.html`, public on the Pages site. Palette of blocks, platforms, eraser, all five enemies, grapple point, start point and signs; click to place, drag to paint, right-click to erase, undo and redo; Tab or the controller's View button plays from the mouse spot and back; settings for soldiers' aim and sign text; level name and size; save to a folder (Chrome, Edge), download, open, and a working copy kept in the browser. The game camera now also scrolls up and down for levels taller than the screen.
+- [ ] Step 3: grapple.
 
 ## Fixes made on purpose
 Changes from the prototype that David asked for. The prototype file stays unchanged; the parity tests apply the same fixes to it (`tests/prototype.js`) and check everything else still matches.

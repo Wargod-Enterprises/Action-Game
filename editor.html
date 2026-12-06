@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Action Game Level Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e6e8ec,#121418);--panel:light-dark(#ffffff,#1c2027);--ink:light-dark(#15171c,#e8ebf1);--mute:light-dark(#596070,#99a1b1);--line:light-dark(#d3d7de,#2c323d);--acc:#ff7a1a;--blue:#2f7dff;--field:light-dark(#f3f4f7,#262b34)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;font-weight:700;margin:0;line-height:1.1}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:18px max(3vw,14px) 10px}
+.top h1{font-size:clamp(22px,3vw,32px)}.top p{margin:0;color:var(--mute)}.top a{color:var(--blue)}
+.stage{padding:0 max(3vw,14px)}
+.housing{background:#0b0d11;border-radius:14px;padding:10px;border:1px solid #2a303b;max-width:1240px;margin:0 auto}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 2px 10px}
+.bar .status{margin-left:auto;color:#9aa3b5;font:500 13px "Chakra Petch",sans-serif}
+#game{display:block;width:100%;height:auto;aspect-ratio:960/544;border-radius:6px;outline:none;background:#0f1520;touch-action:none;cursor:crosshair}
+[data-mode=play] #game{cursor:default}
+#game:focus-visible{box-shadow:0 0 0 3px var(--acc)}
+button{font:500 14px Inter,sans-serif;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
+.housing button{background:#262b34;color:#e8ebf1;border-color:#3a414e}
+button.main{background:var(--acc);border-color:var(--acc);color:#1a0d00}
+button.danger{margin-top:12px;color:light-dark(#b3261e,#ff9a9a)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.check{display:flex;align-items:center;gap:6px;color:#cfd6e4;font-size:14px;min-height:40px}
+.board{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;padding:18px max(3vw,14px) 40px;max-width:1300px;margin:0 auto}
+.side{display:grid;gap:18px;align-content:start}
+@media(max-width:900px){.board{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h2{font-size:19px;margin-bottom:10px}.card h3{font-size:16px;margin-bottom:4px}
+.palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.tool{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px;min-height:92px;font-size:12.5px;line-height:1.25;text-align:center;background:light-dark(#2a2f39,#14171c);color:#e8ebf1;border-color:light-dark(#2a2f39,#2c323d)}
+.tool canvas{width:44px;height:44px}
+.tool[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset;background:light-dark(#3a2a1c,#2a1d12)}
+.field{display:grid;grid-template-columns:90px minmax(0,1fr);align-items:center;gap:10px;margin-top:10px;font-size:14px}
+.field input,.field select{font:inherit;min-height:38px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.sizes{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+.sizes .field{grid-template-columns:60px minmax(0,1fr)}
+.opts{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:14px}.opts label{display:flex;align-items:center;gap:6px;min-height:32px}
+.note{color:var(--mute);font-size:13px;margin:8px 0 0}.note.err{color:light-dark(#b3261e,#ff9a9a)}
+code{font-size:12.5px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+kbd{font:500 12px "Chakra Petch",sans-serif;background:var(--field);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body data-mode="edit">
+
+<header class="top"><h1>Level editor</h1><p>Pick something from the palette, click in the level to place it, and press <kbd>Tab</kbd> to play right there. <a href="test-room.html">Test room</a></p></header>
+
+<section class="stage"><div class="housing">
+<div class="bar">
+<button class="main" id="modeBtn" type="button">Play here (Tab)</button>
+<button id="undoBtn" type="button">Undo</button>
+<button id="redoBtn" type="button">Redo</button>
+<label class="check"><input type="checkbox" id="gridToggle" checked> Grid</label>
+<span class="status" id="status" aria-live="polite"></span>
+</div>
+<canvas id="game" width="960" height="544" tabindex="0" aria-label="Level being edited"></canvas>
+</div></section>
+
+<section class="board">
+<div class="card">
+<h2>Palette</h2>
+<div class="palette" id="palette" role="toolbar" aria-label="Palette"></div>
+<h2 style="margin-top:18px">How to edit</h2>
+<table>
+<tr><td>Click</td><td>Place what's picked in the palette. Drag to paint blocks.</td></tr>
+<tr><td>Right-click</td><td>Erase: removes the enemy or object under the mouse, or else the block. Drag to erase more.</td></tr>
+<tr><td><kbd>Tab</kbd> / controller View</td><td>Switch between editing and playing. The hero drops in where the mouse is; going back to editing stays where you were.</td></tr>
+<tr><td>Arrows, mouse wheel, middle-drag</td><td>Scroll the level (<kbd>Shift</kbd> + wheel scrolls up and down).</td></tr>
+<tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd></td><td>Undo / redo.</td></tr>
+<tr><td>Select tool</td><td>Click an object to change its settings, drag it to move it. <kbd>Delete</kbd> removes it.</td></tr>
+</table>
+<p class="note">Enemies and grapple points can be placed now; they come to life in later build steps. Enemies stand on the bottom of their tile; drones hover from the top of theirs. Grapple points sit on grid corners.</p>
+</div>
+
+<div class="side">
+<div class="card">
+<h2>Selected</h2>
+<div id="props"></div>
+</div>
+
+<div class="card">
+<h2>Level</h2>
+<label class="field"><span>Name</span><input id="lvName" type="text" autocomplete="off"></label>
+<div class="sizes">
+<label class="field"><span>Width</span><input id="lvW" type="number" min="4" max="2000"></label>
+<label class="field"><span>Height</span><input id="lvH" type="number" min="4" max="500"></label>
+</div>
+<div class="opts">
+<label><input type="checkbox" id="lvLeft"> Add or remove columns on the left</label>
+<label><input type="checkbox" id="lvTop"> Add or remove rows at the top</label>
+</div>
+<div class="row"><button id="lvApply" type="button">Change size</button></div>
+<p class="note">Sizes are in 16-pixel tiles. The screen is 60 tiles wide and 34 tall.</p>
+</div>
+
+<div class="card">
+<h2>File</h2>
+<p class="note" style="margin-top:0">Saves as <code id="fileName"></code></p>
+<div class="row">
+<button class="main" id="saveBtn" type="button">Save</button>
+<button id="folderBtn" type="button">Save to another folder</button>
+<button id="downloadBtn" type="button">Download</button>
+</div>
+<div class="row">
+<button id="newBtn" type="button">New level</button>
+<button id="openBtn" type="button">Open a file</button>
+<button id="testRoomBtn" type="button">Open the test room</button>
+<input id="openInput" type="file" accept=".json,application/json" hidden>
+</div>
+<p class="note" id="fileStatus" aria-live="polite"></p>
+<p class="note">To add a level to the game: save it into the repo's <code>levels</code> folder, or upload the file to <code>levels</code> on GitHub. Then play it at <code>test-room.html?level=</code> plus its file name.</p>
+</div>
+</div>
+</section>
+
+<script type="module">
+import { startEditor } from './src/editor/editor.js';
+const $ = id => document.getElementById(id);
+startEditor({
+  root: document.body, canvas: $('game'), status: $('status'), palette: $('palette'), props: $('props'),
+  modeBtn: $('modeBtn'), undoBtn: $('undoBtn'), redoBtn: $('redoBtn'), gridToggle: $('gridToggle'),
+  lvName: $('lvName'), lvW: $('lvW'), lvH: $('lvH'), lvLeft: $('lvLeft'), lvTop: $('lvTop'), lvApply: $('lvApply'),
+  fileName: $('fileName'), fileStatus: $('fileStatus'),
+  saveBtn: $('saveBtn'), folderBtn: $('folderBtn'), downloadBtn: $('downloadBtn'),
+  newBtn: $('newBtn'), openBtn: $('openBtn'), openInput: $('openInput'), testRoomBtn: $('testRoomBtn'),
+}).catch(e => { $('status').textContent = 'The editor failed to start: ' + e.message; });
+</script>
+</body></html>

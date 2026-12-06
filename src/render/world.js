@@ -33,7 +33,8 @@ export function drawBackground(g, G) {
 export function drawLevel(g, G) {
   const L = G.level;
   const c0 = Math.floor(G.camX / T), c1 = c0 + VW / T + 1;
-  for (let r = 0; r < L.height; r++) for (let c = c0; c <= c1; c++) {
+  const r0 = Math.max(0, Math.floor((G.camY || 0) / T)), r1 = Math.min(L.height - 1, r0 + VH / T + 1);
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
     const t = L.tile(c, r);
     if (c < 0 || c >= L.width) continue;
     if (t === SOLID) {

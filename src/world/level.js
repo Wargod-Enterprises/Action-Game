@@ -1,11 +1,12 @@
 import { T } from '../config/constants.js';
+import { ENEMIES } from '../config/enemies.js';
 
 // Tile codes in memory, and their characters in level files.
 export const EMPTY = 0, SOLID = 1, PLATFORM = 2;
 const CHAR_TO_TILE = { '.': EMPTY, '#': SOLID, '=': PLATFORM };
 const TILE_TO_CHAR = ['.', '#', '='];
 
-export const ENEMY_TYPES = ['soldier', 'drone', 'heavy', 'fighter', 'kicker'];
+export const ENEMY_TYPES = Object.keys(ENEMIES);
 
 // A level: tile grid, start point and placed objects (grapple points, enemies, signs).
 // Positions in level files are in tiles; this class also gives pixel positions.
@@ -73,6 +74,12 @@ export class Level {
   get hooks() { return this.objects.filter(o => o.type === 'hook').map(o => [o.x * T, o.y * T]); }
   get signs() { return this.objects.filter(o => o.type === 'sign').map(o => [o.x * T, o.y * T, o.text || '']); }
   get enemies() { return this.objects.filter(o => ENEMY_TYPES.includes(o.type)); }
+  // Where a placed enemy's body is, in pixels: ground enemies stand on the bottom of their
+  // tile, drones hover from the top of theirs.
+  enemyBox(o) {
+    const k = ENEMIES[o.type];
+    return { x: o.x * T, y: k.fly ? o.y * T : (o.y + 1) * T - k.h, w: k.w, h: k.h };
+  }
   // The hero starts with its feet on the bottom of the start tile.
   startPosition(heroH) { return { x: this.start.x * T, y: (this.start.y + 1) * T - heroH }; }
 }
