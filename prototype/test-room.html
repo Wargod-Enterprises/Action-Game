@@ -1,0 +1,1993 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Action Game Test Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: arcade dev kit, precise and a little playful
+   IDEA: a cartridge test bench: the game screen in a housing, a tuning board under it
+   PICTURE: the playable test room itself, top of the page
+   COLOUR and TYPE: gunmetal housing, hero blue, hazard orange accent; Chakra Petch for labels, Inter for text
+   LAYOUT: title strip, game, then controls and tuning side by side, stacking on phones */
+:root{color-scheme:light dark;--bg:light-dark(#e6e8ec,#121418);--panel:light-dark(#ffffff,#1c2027);--ink:light-dark(#15171c,#e8ebf1);--mute:light-dark(#596070,#99a1b1);--line:light-dark(#d3d7de,#2c323d);--acc:#ff7a1a;--blue:#2f7dff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Chakra Petch",Inter,sans-serif;font-weight:700;margin:0;line-height:1.1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:18px max(3vw,14px) 10px}
+.top h1{font-size:clamp(22px,3vw,32px)}.top p{margin:0;color:var(--mute)}
+.stage{padding:0 max(3vw,14px)}
+.housing{background:#0b0d11;border-radius:14px;padding:10px;border:1px solid #2a303b;max-width:1240px;margin:0 auto}
+#game{display:block;width:100%;height:auto;aspect-ratio:960/544;border-radius:6px;image-rendering:pixelated;outline:none;background:#0f1520}
+#game:focus-visible{box-shadow:0 0 0 3px var(--acc)}
+.status{display:flex;flex-wrap:wrap;gap:6px 16px;color:#9aa3b5;font:500 13px "Chakra Petch",sans-serif;padding:8px 4px 2px}
+.status b{color:#ffb27a;font-weight:500}
+</style>
+<header class="top"><h1>Movement and combat test room</h1><p>Click the game, then play with a controller or the keyboard. Tune the numbers below while you play.</p></header>
+<section class="stage"><div class="housing">
+<canvas id="game" width="960" height="544" tabindex="0" aria-label="Playable test room"></canvas>
+<div class="status"><span id="padStatus">No controller detected: press any button on it, or use the keyboard</span></div>
+</div></section>
+
+<style>
+.board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:18px max(3vw,14px) 40px;max-width:1300px;margin:0 auto}
+@media(max-width:820px){.board{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h2{font-size:19px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px "Chakra Petch",sans-serif;color:var(--mute)}
+kbd{font:500 12px "Chakra Petch",sans-serif;background:light-dark(#eef0f4,#262b34);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.pad{font:700 13px "Chakra Petch",sans-serif;color:var(--blue);white-space:nowrap}
+.note{color:var(--mute);font-size:13px;margin:10px 0 0}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 140px 52px;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.sl label{font-size:14px}.sl output{font:500 13px "Chakra Petch",sans-serif;text-align:right}
+.sl input{width:100%;accent-color:var(--acc);height:28px}
+.tg{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tg label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer;font-size:14px}
+.tg input{width:18px;height:18px;accent-color:var(--acc)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{font:500 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:light-dark(#f3f4f7,#262b34);color:var(--ink);cursor:pointer}
+button.main{background:var(--acc);border-color:var(--acc);color:#1a0d00}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+textarea{width:100%;min-height:90px;margin-top:10px;font:12px/1.4 ui-monospace,monospace;background:light-dark(#f6f7f9,#14171c);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+@media(max-width:600px){.sl{grid-template-columns:minmax(0,1fr) 110px 44px}}
+</style>
+<section class="board">
+<div class="card">
+<h2>Controls</h2>
+<table>
+<thead><tr><th>Controller</th><th>Keyboard</th><th>Does</th></tr></thead>
+<tbody>
+<tr><td class="pad">D-pad</td><td><kbd>Arrows</kbd></td><td>Move and aim. Down crouches.</td></tr>
+<tr><td class="pad">A</td><td><kbd>Z</kbd></td><td>Jump. Press again in the air to double jump. On a wall: wall kick.</td></tr>
+<tr><td class="pad">B</td><td><kbd>C</kbd></td><td>Dash. Hold a direction in the air to dash that way.</td></tr>
+<tr><td class="pad">X</td><td><kbd>X</kbd></td><td>Shoot. Hold to charge. Works while crawling.</td></tr>
+<tr><td class="pad">Y</td><td><kbd>V</kbd></td><td>Melee. Up or Down changes the attack. Works while crawling.</td></tr>
+<tr><td class="pad">LT</td><td><kbd>A</kbd></td><td>Block. Works while crouching and crawling.</td></tr>
+<tr><td class="pad">RT</td><td><kbd>S</kbd></td><td>Grapple. Hold to throw it farther. Let go right after it hooks to pull in; keep holding to swing.</td></tr>
+<tr><td class="pad">LB / RB</td><td><kbd>Q</kbd> / <kbd>W</kbd></td><td>Switch shot / melee weapon. Hold for the menu.</td></tr>
+</tbody></table>
+<h2 style="margin-top:16px">Moves</h2>
+<table>
+<thead><tr><th>Input</th><th>Does</th></tr></thead>
+<tbody>
+<tr><td>Double-tap a direction</td><td>Dash that way (Up dashes straight up; Down in the air dashes straight down)</td></tr>
+<tr><td>Down + B</td><td>Slide, then crawl in low spaces</td></tr>
+<tr><td>Down + A</td><td>Drop through a platform</td></tr>
+<tr><td>Up + toward a wall</td><td>Climb</td></tr>
+<tr><td>Up under a ceiling</td><td>Hang. Melee kicks while hanging (Down + Melee kicks below).</td></tr>
+<tr><td>Melee on a wall or grapple</td><td>Wall: kick out away from the wall. Grapple: kick while swinging (Down + Melee kicks below).</td></tr>
+<tr><td>Toward + Y, up close</td><td>Grab. Then Y: overhead slam. Away + Y: fling behind. Down + Y: ground slam. Toward + Y or wait: throw</td></tr>
+<tr><td>Y, Y, Y, Y</td><td>4-hit combo (the 4th hit is a sword slash)</td></tr>
+<tr><td>Hold Y, release</td><td>Sword draw-and-cut (hand goes to the hilt while you hold)</td></tr>
+<tr><td>Y + A together</td><td>Sword whirlwind (hits all around you)</td></tr>
+<tr><td>Dash, then Y</td><td>Shoulder tackle (knocks back and down)</td></tr>
+<tr><td>A, then Y, Y</td><td>Air combo: punch, then a downward sword slash (2 hits per jump)</td></tr>
+<tr><td>Down + Y in the air</td><td>Plunging sword stab (bounces off enemies)</td></tr>
+<tr><td>A as you get hit</td><td>Quick-rise</td></tr>
+<tr><td><kbd>↓ ↘ →</kbd> + Y</td><td>Rush kick</td></tr>
+<tr><td><kbd>→ ↓ ↘</kbd> + Y</td><td>Rising sword slash</td></tr>
+</tbody></table>
+<p class="note">Aim the grapple with the stick for any angle, or the d-pad for 8 directions. You can still change direction for a moment right after firing. Grapple sticks anywhere. Hold toward the surface when you arrive to stay on it. Jump to let go.</p>
+<p class="note">Enemies: orange soldiers (high shooters stand, low shooters crouch), drones that hover and fire aimed shots, a grey heavy that shrugs off light hits and slams shockwaves along the floor (jump or block them), a teal kicker that is fast and hops back. Purple fighter: blocks from the front (watch the guard bar), winds up (flashes yellow), strikes, then is open. Grabs and specials beat the block.</p>
+</div>
+
+<div class="card">
+<h2>Tuning board</h2>
+<div id="sliders"></div>
+<div class="tg">
+<label><input type="checkbox" id="t_doubleJump"> Double jump</label>
+<label><input type="checkbox" id="t_tapDash"> Double-tap to dash</label>
+<label><input type="checkbox" id="t_airDash"> Air dash</label>
+<label><input type="checkbox" id="t_climb"> Climbing (walls and ceilings)</label>
+<label><input type="checkbox" id="t_grapple"> Grappling hook</label>
+<label><input type="checkbox" id="t_grappleAny"> Grapple any surface (off = hook points only)</label>
+<label><input type="checkbox" id="t_hitboxes"> Show hitboxes</label>
+</div>
+<p class="note" style="margin:4px 0 0">Energy level (simulates upgrades):</p>
+<div class="tg">
+<label><input type="radio" name="tier" value="0"> Normal</label>
+<label><input type="radio" name="tier" value="1"> Fire</label>
+<label><input type="radio" name="tier" value="2"> Lightning</label>
+</div>
+<div class="btns"><button class="main" id="bReset">Reset room</button><button id="bDefaults">Default settings</button><button id="bCopy">Copy settings</button></div>
+<textarea id="cfgOut" readonly aria-label="Current settings"></textarea>
+<p class="note">Settings are remembered in this browser. When something feels right, copy the settings and paste them to Claude so they go into the design doc.</p>
+</div>
+</section>
+
+<script>
+{
+// =====================================================================
+//  Action Game test room
+//  One file: level, input, player, grapple, enemies, drawing, tuning.
+//  Runs at a fixed 60 updates per second; speeds are pixels per frame.
+// =====================================================================
+
+const T = 16;                 // tile size in pixels
+const VW = 960, VH = 544;     // view size
+const LW = 170, LH = 34;      // level size in tiles
+const STAND_H = 36, CROUCH_H = 22, LOW_H = 14;   // player heights
+const CHARGE_FULL = 45;       // frames to fully charge a shot
+const TAP_FRAMES = 15;        // window for double-taps
+const HEAVY_HOLD = 22;        // hold Melee this long, then release, for a heavy swing
+const GRAPPLE_TAP = 14;       // RT released within this many frames of hooking = pull in
+
+const cv = document.getElementById('game');
+const g = cv.getContext('2d');
+
+// ---------- settings (tuning board) ----------
+const DEF = {
+  runSpeed: 2.6, jumpPower: 8.2, gravity: 0.42, maxFall: 7.5,
+  dashSpeed: 5.2, dashFrames: 22, tackle: 9, hitPause: 1, climbSpeed: 1.4, wallSlide: 1.6, kickPush: 3.4,
+  motionWindow: 14, tapHoldMs: 220, grappleLen: 230,
+  grappleAny: true, tapDash: true, doubleJump: true, airDash: true,
+  climb: true, grapple: true, hitboxes: false, tier: 0,
+};
+let cfg = Object.assign({}, DEF);
+try {
+  const saved = JSON.parse(localStorage.getItem('ag-test-cfg') || 'null');
+  if (saved) Object.assign(cfg, saved);
+} catch (e) {}
+const save = () => { try { localStorage.setItem('ag-test-cfg', JSON.stringify(cfg)); } catch (e) {} };
+
+// ---------- level ----------
+// Tiles: 0 empty, 1 solid, 2 drop-through platform.
+const map = new Uint8Array(LW * LH);
+const tile = (c, r) => (c < 0 || c >= LW || r < 0 || r >= LH) ? 1 : map[r * LW + c];
+function fill(c, r, w, h, v) {
+  for (let j = r; j < r + h; j++)
+    for (let i = c; i < c + w; i++)
+      if (i >= 0 && i < LW && j >= 0 && j < LH) map[j * LW + i] = v;
+}
+fill(0, 30, LW, 4, 1); fill(0, 0, 1, LH, 1); fill(LW - 1, 0, 1, LH, 1); fill(0, 0, LW, 1, 1); // floor and edges
+fill(16, 14, 5, 16, 1);                    // climbing block
+fill(5, 24, 8, 1, 1);                      // low ceiling to hang from
+fill(28, 4, 2, 22, 1); fill(36, 9, 2, 21, 1);   // wall kick shaft
+fill(44, 16, 22, 13, 1);                   // block over the crawl tunnel
+fill(70, 26, 6, 1, 2); fill(78, 22, 6, 1, 2); fill(86, 18, 6, 1, 2); fill(94, 14, 6, 1, 2);
+fill(102, 30, 22, 3, 0);                   // grapple pit
+fill(140, 25, 6, 1, 2);                    // arena ledge
+
+const hooks = [[52 * T, 9 * T], [106 * T, 15 * T], [113 * T, 12 * T], [120 * T, 15 * T], [150 * T, 11 * T]];
+const signs = [
+  [2 * T, 18 * T, 'Run, jump, dash'],
+  [5 * T, 23 * T - 4, 'Hold Up under a ceiling to hang'],
+  [8 * T, 12 * T, 'Climb any wall: Up + toward'],
+  [30 * T, 3 * T, 'Wall kick shaft'],
+  [46 * T, 14 * T, 'Slide (Down + Dash) into the tunnel'],
+  [72 * T, 12 * T, 'Down + Jump drops through'],
+  [103 * T, 8 * T, 'Grapple: hold to throw, let go to pull in, keep holding to swing'],
+  [130 * T, 18 * T, 'Arena: soldiers, drones, a heavy and two fighters'],
+];
+// [type, tile x, shot height]  f = fodder, F = fighter
+// f fodder (shooter), d drone (flier), H heavy (armoured), F fighter (brawler), K kicker (fast fighter)
+const SPAWNS = [['d', 112, 20], ['f', 130, 'high'], ['f', 136, 'low'], ['d', 134, 17], ['H', 145], ['F', 153], ['K', 162]];
+const ETYPES = {
+  f: { w: 16, h: 24, hp: 4 },
+  d: { w: 22, h: 14, hp: 3, fly: true },
+  H: { w: 30, h: 44, hp: 24 },
+  F: { w: 22, h: 38, hp: 40 },
+  K: { w: 20, h: 36, hp: 28 },
+};
+const guards = e => e.type === 'F' || e.type === 'K';      // fighters block from the front
+const heavyType = e => e.type === 'F' || e.type === 'K' || e.type === 'H';   // too heavy to grab or yank
+
+// ---------- collision ----------
+function solidBox(x, y, w, h) {
+  const c0 = Math.floor(x / T), c1 = Math.floor((x + w - 1) / T);
+  const r0 = Math.floor(y / T), r1 = Math.floor((y + h - 1) / T);
+  for (let r = r0; r <= r1; r++)
+    for (let c = c0; c <= c1; c++)
+      if (tile(c, r) === 1) return true;
+  return false;
+}
+function oneWayUnder(b) {
+  const bottom = b.y + b.h;
+  if (bottom % T !== 0) return false;
+  const r = bottom / T, c0 = Math.floor(b.x / T), c1 = Math.floor((b.x + b.w - 1) / T);
+  for (let c = c0; c <= c1; c++) if (tile(c, r) === 2) return true;
+  return false;
+}
+function blocked(b, dx, dy) {
+  if (solidBox(b.x + dx, b.y + dy, b.w, b.h)) return true;
+  return dy > 0 && !(b.drop > 0) && oneWayUnder(b);
+}
+// Move one pixel at a time so nothing tunnels through walls. Returns true if stopped.
+function moveX(b, amount) {
+  b.rx += amount; let m = Math.round(b.rx); b.rx -= m;
+  const s = Math.sign(m);
+  while (m !== 0) { if (blocked(b, s, 0)) { b.rx = 0; return true; } b.x += s; m -= s; }
+  return false;
+}
+function moveY(b, amount) {
+  b.ry += amount; let m = Math.round(b.ry); b.ry -= m;
+  const s = Math.sign(m);
+  while (m !== 0) { if (blocked(b, 0, s)) { b.ry = 0; return true; } b.y += s; m -= s; }
+  return false;
+}
+const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+// ---------- input ----------
+const KEYMAP = {
+  ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd',
+  KeyZ: 'a', Space: 'a', KeyC: 'b', ShiftLeft: 'b', ShiftRight: 'b',
+  KeyX: 'x', KeyV: 'y', KeyA: 'lt', KeyS: 'rt', KeyQ: 'lb', KeyW: 'rb',
+};
+const BUTTONS = ['l', 'r', 'u', 'd', 'a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt'];
+const keys = {};
+addEventListener('keydown', e => {
+  const k = KEYMAP[e.code]; if (!k) return;
+  const tag = e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+  keys[k] = true; e.preventDefault();
+});
+addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) keys[k] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+const padEl = document.getElementById('padStatus');
+let padSeen = '';
+function readInput() {
+  const s = { ax: 0, ay: 0 };   // ax/ay = analog stick direction, 0 when centred
+  for (const k of BUTTONS) s[k] = !!keys[k];
+  let p = null;
+  try {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (const q of pads) if (q && q.connected) { p = q; break; }
+  } catch (e) {}
+  const name = p ? p.id : '';
+  if (name !== padSeen) {
+    padSeen = name;
+    padEl.textContent = name ? 'Controller: ' + name.slice(0, 60) : 'No controller detected: press any button on it, or use the keyboard';
+  }
+  if (p) {
+    const B = i => !!(p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > 0.3));
+    const ax = p.axes || [];
+    s.a ||= B(0); s.b ||= B(1); s.x ||= B(2); s.y ||= B(3);
+    s.lb ||= B(4); s.rb ||= B(5); s.lt ||= B(6); s.rt ||= B(7);
+    const mx = ax[0] || 0, my = ax[1] || 0;
+    if (Math.hypot(mx, my) > 0.35) { s.ax = mx; s.ay = my; }
+    s.u ||= B(12) || my < -0.5; s.d ||= B(13) || my > 0.5;
+    s.l ||= B(14) || mx < -0.5; s.r ||= B(15) || mx > 0.5;
+  }
+  return s;
+}
+let I = { ax: 0, ay: 0 }, Prev = { ax: 0, ay: 0 };
+for (const k of BUTTONS) { I[k] = false; Prev[k] = false; }
+const pressed = k => I[k] && !Prev[k];
+const released = k => !I[k] && Prev[k];
+const dirH = () => (I.r ? 1 : 0) - (I.l ? 1 : 0);
+const dirV = () => (I.d ? 1 : 0) - (I.u ? 1 : 0);
+
+// Motion inputs, in numpad notation relative to facing (6 = forward, 2 = down).
+const history = [];
+const QCF = [2, 3, 6], DP = [6, 2, 3];
+const numpad = (d, face) => 5 + d.h * face - d.v * 3;
+function motion(seq, frames) {
+  const dirs = history.slice(-frames).map(d => numpad(d, pl.face));
+  let i = 0;
+  for (const n of dirs) if (n === seq[i] && ++i === seq.length) return true;
+  return false;
+}
+
+// ---------- game state ----------
+const SHOTS = ['Shot', 'Spread', 'Arc'];
+// su = startup frames, ac = active frames, rc = recovery frames, gd = guard damage
+const MELEE = [
+  { n: 'Fast', rng: 26, dmg: 2, su: 3, ac: 5, rc: 7, gd: 12 },
+  { n: 'Heavy', rng: 30, dmg: 4, su: 8, ac: 6, rc: 14, gd: 30 },
+  { n: 'Reach', rng: 50, dmg: 2, su: 6, ac: 6, rc: 10, gd: 14 },
+];
+let pl, enemies, shots, parts, pops, hk;
+let hitstop = 0, frame = 0, menu = null, camX = 0;
+const holdStart = { lb: -1, rb: -1 };
+
+function resetPlayer() {
+  pl = {
+    x: 4 * T, y: 30 * T - STAND_H, w: 20, h: STAND_H, rx: 0, ry: 0, vx: 0, vy: 0,
+    face: 1, hp: 100, st: 'normal', t: 0,
+    onG: false, coyote: 0, wall: 0, crouch: false, block: false, drop: 0, kick: 0, inv: 0,
+    airDash: true, airSpec: true, dj: true, dashJ: false, adx: 1, ady: 0,
+    dashPress: false, dashDir: 0, tapDash: false, lastTap: { '-1': -99, '1': -99, u: -99, d: -99 },
+    charge: 0, shootT: 0, aimx: 1, aimy: 0, sw: 0, mw: 0,
+    atk: null, combo: 0, chain: 0, queued: false, hit: new Set(), sk: '', held: null,
+    sticky: false, pullTo: null, pullT: 0, yHold: 0, lastY: -99, lastA: -99, airCount: 0,
+  };
+}
+function makeEnemy(s) {
+  const k = ETYPES[s[0]];
+  const e = {
+    type: s[0], aim: typeof s[2] === 'string' ? s[2] : '', w: k.w, h: k.h, fly: !!k.fly, rx: 0, ry: 0, vx: 0, vy: 0,
+    face: -1, hp: k.hp, max: k.hp, st: 'walk', t: 0, cd: 60 + Math.random() * 80, seed: Math.random() * 6,
+    gm: 0, flash: 0, dead: false, onG: false, hitDone: false, thrownHit: null, hb: null,
+  };
+  e.x = s[1] * T;
+  e.y = e.fly ? s[2] * T : 30 * T - e.h;
+  e.homeX = e.x; e.homeY = e.y;
+  return e;
+}
+function resetRoom() {
+  resetPlayer();
+  enemies = SPAWNS.map(makeEnemy);
+  shots = []; parts = []; pops = []; hk = null; hitstop = 0; menu = null;
+}
+resetRoom();
+
+// ---------- small helpers ----------
+const pcx = () => pl.x + pl.w / 2, pcy = () => pl.y + pl.h / 2;
+function setHeight(h) { pl.y += pl.h - h; pl.h = h; }   // keeps the feet in place
+const canStand = () => !solidBox(pl.x, pl.y + pl.h - STAND_H, pl.w, STAND_H);
+function standUp() { if (pl.h < STAND_H && canStand()) { setHeight(STAND_H); pl.crouch = false; } }
+function refreshAir() { pl.airDash = true; pl.airSpec = true; pl.dj = true; pl.airCount = 0; }
+function newHits() { pl.hit = new Set(); }
+function pop(x, y, txt, col) { pops.push({ x, y, txt, col: col || '#fff', life: 50 }); }
+function spark(x, y, col, n) {
+  for (let i = 0; i < (n || 8); i++) {
+    const a = Math.random() * 6.28, s = 1 + Math.random() * 3;
+    parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 14 + Math.random() * 10, col });
+  }
+}
+const hookAttached = () => hk && hk.st === 'att';
+function wallSide() {
+  return solidBox(pl.x + 1, pl.y, pl.w, pl.h) ? 1 : solidBox(pl.x - 1, pl.y, pl.w, pl.h) ? -1 : 0;
+}
+const ceilingAbove = () => solidBox(pl.x, pl.y - 1, pl.w, 1);
+
+// ---------- damage ----------
+function hurtPlayer(dmg, fromX) {
+  if (pl.inv > 0 || pl.st === 'grab') return 'none';
+  // The shield covers everything in front, plus a little past your centre.
+  const front = (fromX - pcx()) * pl.face > -8;
+  if (pl.block && front) {
+    pl.vx = -pl.face * 1.2;
+    spark(pcx() + pl.face * 14, pcy(), tier().edge, 8);
+    pop(pcx(), pl.y - 8, 'Blocked', tier().edge);
+    return 'blocked';
+  }
+  pl.hp -= dmg; pl.inv = 50; pl.st = 'hurt'; pl.t = 16; pl.atk = null; hk = null;
+  pl.vx = (fromX < pcx() ? 1 : -1) * 2.5; pl.vy = -3.5;
+  standUp();
+  spark(pcx(), pcy(), '#ff5a5a', 10);
+  if (pl.hp <= 0) { pl.hp = 100; pop(pcx(), pl.y - 20, 'KO (health refilled)', '#ff5a5a'); }
+  return 'hit';
+}
+// a = { dmg, gd (guard damage), kx, ky (knockback), stun, ranged }
+function hitEnemy(e, a, fromX) {
+  if (e.dead || e.st === 'held') return 'none';
+  const ecx = e.x + e.w / 2, front = (fromX > ecx) === (e.face > 0);
+  // Fighters block from the front unless they're mid-attack, stunned or broken.
+  if (guards(e) && front && (e.st === 'walk' || e.st === 'windup')) {
+    e.gm += a.gd * tierPower();
+    spark(fromX > ecx ? e.x + e.w : e.x, e.y + 14, '#9fd0ff', 6);
+    if (!a.ranged) hitstop = Math.max(hitstop, Math.max(0, cfg.hitPause - 1));
+    if (e.gm >= 100) {
+      e.gm = 0; e.st = 'broken'; e.t = 110; e.vx = (fromX < ecx ? 1 : -1) * 2;
+      pop(ecx, e.y - 14, 'Guard break!', '#ffd54a');
+    } else pop(ecx, e.y - 10, 'Clang', '#9fd0ff');
+    return 'blocked';
+  }
+  // Heavies shrug off light hits: half damage and no flinch unless the hit is strong.
+  if (e.type === 'H' && !(a.down || (a.ky || 0) <= -6 || a.dmg * tierPower() >= 4 || a.gd >= 40)) {
+    e.hp -= a.dmg * tierPower() * 0.5; e.flash = 4;
+    spark(fromX > ecx ? e.x + e.w : e.x, e.y + 18, '#cfd6e4', 5);
+    if (!a.ranged) hitstop = Math.max(hitstop, Math.max(0, cfg.hitPause - 1));
+    if (e.hp <= 0) { e.dead = true; spark(ecx, e.y + e.h / 2, '#cfd6e4', 26); }
+    return 'hit';
+  }
+  e.hp -= a.dmg * tierPower(); e.flash = 6; e.vx = a.kx; e.vy = a.ky || (e.onG ? 0 : -1.5);
+  if (e.st !== 'broken' || a.ky < 0) e.st = 'hurt';
+  if (e.st === 'hurt') e.t = a.stun || 18;
+  if (a.down && !e.fly) { e.st = 'down'; e.t = heavyType(e) ? 45 : 35; }   // knocked down
+  spark(ecx, e.y + e.h / 2, '#fff4c2', 8);
+  if (!a.ranged) hitstop = Math.max(hitstop, cfg.hitPause);   // brief freeze on melee hits (tunable, 0 = none)
+  if (e.hp <= 0) {
+    e.dead = true;
+    spark(ecx, e.y + e.h / 2, heavyType(e) ? '#c58bff' : '#ff9b4a', 22);
+    if (guards(e)) pop(ecx, e.y - 10, 'Fighter down', '#c58bff');
+  }
+  return 'hit';
+}
+
+// ---------- weapon switching (tap to cycle, hold for menu) ----------
+function weaponSwitch() {
+  for (const [k, kind] of [['lb', 'shot'], ['rb', 'melee']]) {
+    if (pressed(k)) holdStart[k] = performance.now();
+    if (I[k] && holdStart[k] >= 0 && !menu && performance.now() - holdStart[k] >= cfg.tapHoldMs) menu = { kind, k };
+    if (released(k)) {
+      if (menu && menu.k === k) menu = null;
+      else if (holdStart[k] >= 0) {
+        if (kind === 'shot') { pl.sw = (pl.sw + 1) % 3; pop(pcx(), pl.y - 12, SHOTS[pl.sw], '#7fe3ff'); }
+        else { pl.mw = (pl.mw + 1) % 3; pop(pcx(), pl.y - 12, MELEE[pl.mw].n, '#c58bff'); }
+      }
+      holdStart[k] = -1;
+    }
+  }
+}
+function menuInput() {
+  const d = (pressed('d') ? 1 : 0) - (pressed('u') ? 1 : 0);
+  if (!d) return;
+  if (menu.kind === 'shot') pl.sw = (pl.sw + d + 3) % 3; else pl.mw = (pl.mw + d + 3) % 3;
+}
+
+// ---------- shooting ----------
+function aimDir(h, v) {
+  if (pl.st === 'crawl') return [pl.face, 0];
+  if (pl.st === 'hang' && v < 0) v = 0;
+  if (pl.st === 'climb' || (pl.wall && !pl.onG && h === pl.wall)) return [-pl.wall, 0];  // shoot away from walls
+  let dx = h, dy = v;
+  if (v > 0 && pl.onG && h === 0) dy = 0;   // crouching shoots forward
+  if (dx === 0 && dy === 0) dx = pl.face;
+  const l = Math.hypot(dx, dy);
+  return [dx / l, dy / l];
+}
+function fire(h, v, charged) {
+  const [dx, dy] = aimDir(h, v);
+  pl.shootT = 14; pl.aimx = dx; pl.aimy = dy;
+  if (!charged && shots.filter(s => s.owner === 'p' && !s.big).length >= 4) return;
+  const ox = pcx() + dx * 14, oy = (pl.h < STAND_H ? pl.y + pl.h / 2 : pl.y + 13) + dy * 10;
+  const base = {
+    owner: 'p', life: 90, grav: 0, big: charged, r: charged ? 9 : 3, dmg: charged ? 5 : 1,
+    gd: charged ? 45 : 8, pierce: charged, hits: new Set(), col: charged ? tier().big : tier().shot,
+  };
+  const add = (vx, vy, extra) => shots.push(Object.assign({ x: ox, y: oy, vx, vy }, base, extra || {}));
+  const sp = charged ? 7 : 8.5;
+  if (pl.sw === 0) add(dx * sp, dy * sp);
+  else if (pl.sw === 1) { const a = Math.atan2(dy, dx); for (const o of [-0.26, 0, 0.26]) add(Math.cos(a + o) * sp, Math.sin(a + o) * sp); }
+  else add(dx * 6.5, dy * 6.5 - 6.5, { grav: 0.25, life: 180 });   // arc: lobbed, about twice the old range
+}
+
+// ---------- melee ----------
+function startAttack(kind) {
+  const m = MELEE[pl.mw];
+  newHits(); pl.st = 'atk'; pl.t = 0; pl.queued = false;
+  if (kind === 'combo') pl.combo = (pl.chain > 0 && pl.chain < 4) ? pl.chain + 1 : 1;   // 4-hit combo
+  pl.chain = 0;
+  if (kind === 'air') pl.airCount++;
+  const finisher = (kind === 'combo' && pl.combo === 4) || (kind === 'air' && pl.airCount === 2);
+  pl.atk = {
+    kind, su: m.su, ac: m.ac, rc: m.rc + (finisher ? 4 : 0), rng: m.rng,
+    dmg: m.dmg * (finisher ? 1.5 : 1) + (kind === 'dstrike' ? 1 : 0),
+    gd: m.gd * (kind === 'launch' ? 1.2 : 1),
+    kx: pl.face * (finisher || kind === 'dstrike' ? 5 : kind === 'sweep' ? 2 : 1.5),
+    ky: kind === 'launch' ? -9 : (finisher || kind === 'sweep') ? -3 : kind === 'dstrike' ? -2 : 0,
+  };
+  if (kind === 'air' && finisher) { pl.atk.kx = pl.face * 4; pl.atk.ky = 3; }   // 2nd air hit knocks down and away
+  if (kind === 'heavy') Object.assign(pl.atk, { su: 6, ac: 6, rc: 14, rng: m.rng + 10, dmg: m.dmg * 2.5, gd: 60, kx: pl.face * 6, ky: -3, down: true });
+  // Sword moves: the 4th combo hit, the 2nd air hit and the heavy draw-and-cut.
+  // The blade reaches further and chips guards faster than fists.
+  pl.atk.sword = finisher || kind === 'heavy';
+  if (pl.atk.sword) { pl.atk.rng += 12; pl.atk.gd *= 1.5; }
+  if (kind === 'dstrike') {   // shoulder tackle: the dash stops and the enemy is shoved back and knocked down
+    Object.assign(pl.atk, { kx: pl.face * cfg.tackle, ky: -2, gd: 50, down: true });
+    pl.vx = pl.face * 2;
+  }
+  if (kind !== 'air' && kind !== 'dstrike') pl.vx = 0;
+  // Sweeps are done crouched; every other ground attack stands you back up.
+  if (kind === 'sweep') { if (!pl.crouch) { pl.crouch = true; setHeight(CROUCH_H); } }
+  else if (kind !== 'crawl') standUp();
+}
+// Attacks done while holding on to something: on = 'ceiling', 'rope' (grapple) or 'wall'.
+const anchored = () => !!(pl.atk && pl.atk.on);
+const hangKick = () => anchored() && pl.atk.on !== 'wall';
+function endAttack() {
+  const on = pl.atk && pl.atk.on;
+  if (pl.atk && pl.atk.kind === 'crawl') pl.st = 'crawl';
+  else if (on === 'ceiling' && (I.u || I.d) && cfg.climb && ceilingAbove()) { pl.st = 'hang'; pl.hangGrace = 0; }
+  else if (on === 'rope' && hookAttached() && I.rt) pl.st = 'swing';
+  else if (on === 'wall' && cfg.climb && pl.wall && dirH() === pl.wall) pl.st = 'climb';
+  else { pl.st = 'normal'; if (on === 'rope') hk = null; }
+  pl.atk = null; pl.combo = 0;
+}
+const attackActive = () => pl.st === 'atk' && pl.t >= pl.atk.su && pl.t < pl.atk.su + pl.atk.ac;
+const attackRecovering = () => pl.st === 'atk' && pl.t >= pl.atk.su + pl.atk.ac;
+function attackBox() {
+  const a = pl.atk, f = pl.face, fx = f > 0 ? pl.x + pl.w : pl.x - a.rng;
+  if (a.kind === 'launch') return { x: fx, y: pl.y - 18, w: a.rng, h: 44 };
+  if (a.kind === 'sweep') return { x: f > 0 ? pl.x + pl.w : pl.x - a.rng - 6, y: pl.y + pl.h - 12, w: a.rng + 6, h: 12 };
+  if (a.kind === 'air' && a.sword) return { x: fx, y: pl.y, w: a.rng, h: 42 };   // downward slash reaches below you
+  if (a.kind === 'air') return { x: fx, y: pl.y + 4, w: a.rng, h: 26 };
+  if (a.kind === 'combo' && a.sword) return { x: fx, y: pl.y, w: a.rng, h: 32 };
+  if (a.kind === 'heavy') return { x: fx, y: pl.y + 2, w: a.rng, h: 30 };
+  if (a.kind === 'crawl') return { x: fx, y: pl.y + 1, w: a.rng, h: pl.h - 1 };
+  if (a.kind === 'hangkick') return { x: f > 0 ? pl.x + pl.w : pl.x - a.rng - 6, y: pl.y + 16, w: a.rng + 6, h: 20 };
+  if (a.kind === 'hangdown') return { x: pl.x - 4, y: pl.y + pl.h - 4, w: pl.w + 8, h: 22 };
+  if (a.kind === 'wallhit') return { x: f > 0 ? pl.x - a.rng - 6 : pl.x + pl.w, y: pl.y + 16, w: a.rng + 6, h: 20 };   // kicks away from the wall
+  return { x: fx, y: pl.y + 6, w: a.rng, h: 22 };
+}
+function grabTarget() {
+  for (const e of enemies) {
+    if (e.dead || e.st === 'held' || e.st === 'thrown' || e.type === 'H' || e.fly) continue;   // heavies and fliers can't be grabbed
+    if (Math.abs((e.y + e.h / 2) - pcy()) > 30) continue;
+    const gap = pl.face > 0 ? e.x - (pl.x + pl.w) : pl.x - (e.x + e.w);
+    if (gap >= -8 && gap <= 18) return e;
+  }
+  return null;
+}
+function onMelee(h, v) {
+  if (pl.block) return;
+  // Low jab from a crawl; press again once it lands to keep jabbing.
+  if (pl.st === 'crawl' || (pl.st === 'atk' && pl.atk.kind === 'crawl')) {
+    if (pl.st === 'crawl' || attackRecovering()) startAttack('crawl');
+    return;
+  }
+  // Kicks while holding on: hanging from a ceiling or the grapple (Down kicks below),
+  // or climbing a wall (kicks out away from the wall).
+  if (['hang', 'swing', 'climb'].includes(pl.st) || (pl.st === 'atk' && anchored())) {
+    if (pl.st === 'atk' && !attackRecovering()) { pl.queued = true; return; }
+    const on = pl.st === 'atk' ? pl.atk.on : pl.st === 'hang' ? 'ceiling' : pl.st === 'swing' ? 'rope' : 'wall';
+    const vx = pl.vx, vy = pl.vy;
+    startAttack(on === 'wall' ? 'wallhit' : v > 0 ? 'hangdown' : 'hangkick');
+    pl.atk.on = on;
+    if (on === 'rope') { pl.vx = vx; pl.vy = vy; }   // keep your swing going
+    return;
+  }
+  if (!['normal', 'dash', 'airdash', 'atk'].includes(pl.st)) return;
+  const air = !pl.onG;
+  if (motion(DP, cfg.motionWindow) && (!air || pl.airSpec)) return special('rise');
+  if (motion(QCF, cfg.motionWindow) && (!air || pl.airSpec)) return special('rush');
+  if (pl.st === 'atk') {
+    // Pressed during the swing: remember it and act the moment the hit is over.
+    if (!attackRecovering()) { pl.queued = true; return; }
+    pl.chain = pl.atk.kind === 'combo' ? pl.combo : 0;   // keeps a 3-hit combo counting
+    endAttack();
+  }
+  if (!air) {
+    if (h === pl.face) {
+      const e = grabTarget();
+      if (e && !(e.type === 'F' && e.st === 'strike')) return startGrab(e);
+    }
+    if (v < 0) return startAttack('launch');
+    if (v > 0) return startAttack('sweep');
+    if (pl.st === 'dash') return startAttack('dstrike');
+    return startAttack('combo');
+  }
+  if (v > 0) { pl.st = 'dive'; newHits(); return; }
+  if (pl.airCount >= 2) return;   // air combo is two hits per jump
+  startAttack('air');
+}
+function special(kind) {
+  history.length = 0; newHits();
+  pl.atk = null; pl.st = 'special'; pl.sk = kind;
+  if (!pl.onG) pl.airSpec = false;
+  standUp();
+  if (kind === 'rush') pl.t = 16;
+  else { pl.t = 22; pl.vy = -10.5; }
+}
+function startGrab(e) {
+  pl.st = 'grab'; pl.t = 45; pl.held = e;
+  e.st = 'held'; e.vx = 0; e.vy = 0;
+  newHits();
+}
+// Where the striking fist is (relative to the body, facing right) for each melee attack.
+function attackTip() {
+  const k = pl.atk.kind;
+  if (k === 'launch') return [10, -4];
+  if (k === 'sweep') return [16, 16];
+  if (k === 'crawl') return [21, 9];
+  if (k === 'hangkick') return [21, 26];
+  if (k === 'hangdown') return [2, 41];
+  if (k === 'wallhit') return [-21, 26];
+  if (k === 'heavy') return [24, 13];
+  return [17, 13];
+}
+// Sword geometry, relative to the body facing right: the hand sits on a 10px arm from the shoulder (4,12),
+// the blade runs on from the hand at the same angle. Angles: 0 = forward, -PI/2 = up.
+const SWORD_LEN = 24;
+const SWORD_ARC = { combo: [-1.3, 0.7], air: [-1.5, 1.3], heavy: [-2.1, 0.25] };   // start/end of each slash
+const swordHand = a => [4 + Math.cos(a) * 10, 12 + Math.sin(a) * 10];
+const swordTip = a => { const [hx, hy] = swordHand(a); return [hx + Math.cos(a) * SWORD_LEN, hy + Math.sin(a) * SWORD_LEN]; };
+function attackSwordAngle() {   // swings from start to end over the active frames
+  const a = pl.atk, [a0, a1] = SWORD_ARC[a.kind];
+  const p = Math.max(0, Math.min(1, (pl.t - a.su) / a.ac));
+  return a0 + (a1 - a0) * p;
+}
+const riseAngle = () => 0.6 - 2.05 * Math.min(1, (22 - pl.t) / 10);   // rising slash: low-forward up to overhead
+const specialTip = () => pl.sk === 'rise' ? swordTip(riseAngle()) : [21, 19];   // blade tip / foot, relative to body
+// Every box on the player that can hurt enemies this frame.
+function playerHitboxes() {
+  const list = [], f = pl.face;
+  if (attackActive()) {
+    const a = pl.atk;
+    list.push({ r: attackBox(), a: { dmg: a.dmg, gd: a.gd, kx: a.kx, ky: a.ky, down: a.down, stun: a.down ? 40 : undefined } });
+  }
+  if (pl.st === 'power') list.push({ r: { x: pl.x - 36, y: pl.y - 10, w: pl.w + 72, h: pl.h + 18 }, a: { dmg: 3, gd: 55, kx: 5, ky: -4, stun: 26 }, radial: true });   // sword whirlwind
+  if (pl.st === 'special') {
+    if (pl.sk === 'rush') list.push({ r: { x: f > 0 ? pl.x : pl.x - 24, y: pl.y, w: pl.w + 24, h: pl.h }, a: { dmg: 4, gd: 45, kx: f * 5, ky: -3, stun: 24 } });
+    else list.push({ r: { x: f > 0 ? pl.x : pl.x - 26, y: pl.y - 24, w: pl.w + 26, h: pl.h + 18 }, a: { dmg: 4, gd: 45, kx: f, ky: -10, stun: 26 } });   // rising sword slash
+  }
+  if (pl.st === 'dive') list.push({ r: { x: pl.x - 4, y: pl.y + pl.h - 6, w: pl.w + 8, h: 22 }, a: { dmg: 3, gd: 30, kx: f * 1.5, ky: 2 }, dive: true });   // plunging sword stab
+  if (pl.st === 'dash' || pl.st === 'airdash' || pl.st === 'slide') list.push({ r: { x: pl.x, y: pl.y, w: pl.w, h: pl.h }, a: { dmg: 1, gd: 8, kx: f * 3, ky: -2, stun: 12 } });
+  return list;
+}
+
+// ---------- movement helpers ----------
+function gravity() { pl.vy = Math.min(pl.vy + cfg.gravity, cfg.maxFall); }
+function airMove(h) {
+  if (pl.kick > 0) return;   // a wall kick briefly takes over horizontal speed
+  let sp = pl.dashJ ? cfg.dashSpeed : cfg.runSpeed;
+  if (pl.block) sp *= 0.4;
+  pl.vx = h * sp;
+}
+function wallKick() {
+  if (!pl.wall || pl.onG) return false;
+  pl.vy = -cfg.jumpPower * 0.95; pl.vx = -pl.wall * cfg.kickPush; pl.kick = 7;
+  pl.face = -pl.wall; pl.dashJ = I.b; pl.st = 'normal'; pl.sticky = false;
+  refreshAir();
+  spark(pl.wall > 0 ? pl.x + pl.w : pl.x, pl.y + pl.h - 6, '#cfd6e4', 5);
+  return true;
+}
+function doubleJump() {
+  if (!cfg.doubleJump || !pl.dj) return false;
+  pl.dj = false; pl.vy = -cfg.jumpPower * 0.9; pl.st = 'normal';
+  spark(pcx(), pl.y + pl.h, '#cfd6e4', 6);
+  return true;
+}
+function jump() {
+  if (pl.h < STAND_H) { if (!canStand()) return; setHeight(STAND_H); pl.crouch = false; }
+  pl.vy = -cfg.jumpPower; pl.dashJ = pl.st === 'dash' || I.b; pl.coyote = 0; pl.st = 'normal';
+}
+function startAirDash(dx, dy, byTap) {
+  if (!dx && !dy) dx = pl.face;
+  const l = Math.hypot(dx, dy);
+  pl.adx = dx / l; pl.ady = dy / l; pl.tapDash = byTap;
+  pl.st = 'airdash'; pl.t = cfg.dashFrames;   // same length and speed as a ground dash, in every direction
+  pl.airDash = false; pl.vy = 0;
+  if (dx) pl.face = Math.sign(dx);
+  newHits();
+}
+// A dash keeps going while its button (B, or the double-tapped direction) is held.
+function dashHeld(h, v) {
+  if (!pl.tapDash) return I.b;
+  if (pl.st === 'dash') return h === pl.face;
+  return (pl.adx ? Math.sign(h) === Math.sign(pl.adx) : true) && (pl.ady ? Math.sign(v) === Math.sign(pl.ady) : true);
+}
+function climbOntoLedge() {
+  const fx = pl.wall > 0 ? pl.x + pl.w : pl.x - 1;
+  if (solidBox(fx, pl.y, 1, 10) || !solidBox(fx, pl.y + pl.h - 6, 1, 6)) return false;
+  const c = Math.floor(fx / T);
+  for (let r = Math.floor(pl.y / T); r <= Math.floor((pl.y + pl.h) / T); r++) {
+    if (tile(c, r) !== 1) continue;
+    const nx = pl.wall > 0 ? c * T : (c + 1) * T - pl.w, ny = r * T - pl.h;
+    if (solidBox(nx, ny, pl.w, pl.h)) return false;
+    pl.x = nx; pl.y = ny; pl.vy = 0; pl.st = 'normal'; pl.sticky = false;
+    return true;
+  }
+  return false;
+}
+// Leaving a wall or ceiling while RT still holds the grapple: hang from the rope instead of falling.
+function hangFromGrapple() {
+  pl.st = 'swing'; pl.sticky = false;
+  hk.len = Math.max(14, Math.hypot(pcx() - hk.x, pcy() - hk.y));
+}
+
+// ---------- player update ----------
+function readTaps() {
+  let tapDir = 0, tapUp = false, tapDown = false;
+  for (const [k, dir] of [['l', -1], ['r', 1]]) {
+    if (!pressed(k)) continue;
+    if (cfg.tapDash && frame - pl.lastTap[dir] <= TAP_FRAMES) { tapDir = dir; pl.lastTap[dir] = -99; }
+    else pl.lastTap[dir] = frame;
+  }
+  if (pressed('u')) {
+    if (cfg.tapDash && frame - pl.lastTap.u <= TAP_FRAMES) { tapUp = true; pl.lastTap.u = -99; }
+    else pl.lastTap.u = frame;
+  }
+  if (pressed('d')) {
+    if (cfg.tapDash && frame - pl.lastTap.d <= TAP_FRAMES) { tapDown = true; pl.lastTap.d = -99; }
+    else pl.lastTap.d = frame;
+  }
+  return { tapDir, tapUp, tapDown };
+}
+
+function updatePlayer() {
+  const h = dirH(), v = dirV();
+  if (pl.inv > 0) pl.inv--;
+  if (pl.shootT > 0) pl.shootT--;
+  if (pl.kick > 0) pl.kick--;
+  if (pl.drop > 0) pl.drop--;
+  if (I.x) { const [ax, ay] = aimDir(h, v); pl.aimx = ax; pl.aimy = ay; }
+
+  // Dashes only start on the frame of the press (no buffering), like Mega Man X.
+  const { tapDir, tapUp, tapDown } = readTaps();
+  pl.dashPress = pressed('b') || tapDir !== 0;
+  pl.dashDir = tapDir;
+
+  pl.onG = blocked(pl, 0, 1);
+  if (pl.onG) { pl.coyote = 6; refreshAir(); if (pl.st !== 'dash') pl.dashJ = false; }
+  else if (pl.coyote > 0) pl.coyote--;
+  pl.wall = wallSide();
+
+  // Any action cancels the recovery of a melee attack.
+  if (attackRecovering() && !pl.queued && (h || v !== 0 || pressed('a') || pressed('b') || pressed('x') || I.lt || pressed('rt'))) endAttack();
+  pl.block = I.lt && ['normal', 'dash', 'crawl'].includes(pl.st);
+  if (pl.block && pl.st === 'dash') pl.st = 'normal';
+
+  // Shooting: press fires, holding charges, releasing a full charge fires the charge shot.
+  const canShoot = !pl.block && ['normal', 'dash', 'airdash', 'climb', 'swing', 'pullin', 'crawl', 'hang'].includes(pl.st);
+  if (pressed('x') && canShoot) fire(h, v, false);
+  if (I.x && canShoot) pl.charge++;
+  else if (!I.x) { if (pl.charge >= CHARGE_FULL && canShoot) fire(h, v, true); pl.charge = 0; }
+
+  if (pressed('rt') && cfg.grapple && !hk && !['grab', 'hurt', 'slide', 'crawl'].includes(pl.st)) fireHook(h, v);
+  // Power attack: Melee + Jump pressed together (within a few frames).
+  if (pressed('y')) pl.lastY = frame;
+  if (pressed('a')) pl.lastA = frame;
+  const together = (pressed('y') || pressed('a')) && Math.abs(pl.lastY - pl.lastA) <= 3;
+  if (together && !pl.block && ['normal', 'dash', 'airdash', 'atk'].includes(pl.st)) { pl.lastY = pl.lastA = -99; startPower(); }
+  else if (pressed('y')) onMelee(h, v);
+  // Heavy swing: hold Melee, then let go.
+  if (released('y') && pl.yHold >= HEAVY_HOLD && pl.onG && (pl.st === 'normal' || attackRecovering())) { if (pl.st === 'atk') endAttack(); startAttack('heavy'); }
+  pl.yHold = I.y && pl.st !== 'grab' ? pl.yHold + 1 : 0;
+
+  switch (pl.st) {
+    case 'normal': updateNormal(h, v, tapUp, tapDown); break;
+    case 'dash': updateDash(h, v); break;
+    case 'airdash': updateAirDash(h, v); break;
+    case 'slide': updateSlide(); break;
+    case 'crawl': updateCrawl(h); break;
+    case 'climb': updateClimb(h, v); break;
+    case 'hang': updateHang(h, v); break;
+    case 'atk': updateAttack(h); break;
+    case 'dive': updateDive(); break;
+    case 'special': updateSpecial(); break;
+    case 'grab': updateGrab(); break;
+    case 'hurt': updateHurt(); break;
+    case 'power': updatePower(); break;
+    case 'swing': updateSwing(h, v); break;
+    case 'pullin': updatePullIn(); break;
+  }
+
+  // Player attacks against enemies.
+  for (const b of playerHitboxes()) {
+    for (const e of enemies) {
+      if (e.dead || pl.hit.has(e) || e.st === 'held' || !overlap(b.r, e)) continue;
+      pl.hit.add(e);
+      const a = b.radial ? Object.assign({}, b.a, { kx: Math.sign(e.x + e.w / 2 - pcx() || 1) * b.a.kx }) : b.a;
+      const res = hitEnemy(e, a, b.radial ? e.x + e.w / 2 - Math.sign(e.x + e.w / 2 - pcx()) * 10 : pcx());
+      if (res !== 'none' && !pl.onG) { pl.airSpec = true; pl.airDash = true; }   // hitting something in the air refreshes
+      if (b.dive) { pl.st = 'normal'; pl.vy = -6.5; }                           // dive bounces off enemies
+    }
+  }
+  if (hookAttached() && !['swing', 'pullin', 'climb', 'hang'].includes(pl.st) && !(pl.st === 'atk' && anchored())) hk = null;
+  if (pl.y > LH * T) resetPlayer();
+}
+
+function updateNormal(h, v, tapUp, tapDown) {
+  // Crouch with Down alone on the ground (Down + a direction walks and aims diagonally).
+  if (pl.onG && v > 0 && h === 0) { if (!pl.crouch) { pl.crouch = true; setHeight(CROUCH_H); } }
+  else if (pl.crouch && canStand()) { pl.crouch = false; setHeight(STAND_H); }
+  if (!pl.crouch && pl.h < STAND_H && canStand()) setHeight(STAND_H);
+  // Turning around on the ground: the first frame just turns you, moving only a pixel.
+  const turning = pl.onG && h && h !== pl.face && !pl.block && pl.kick <= 0;
+  if (h && !pl.block && pl.kick <= 0) pl.face = h;   // blocking keeps your facing
+
+  if (turning) pl.vx = pl.crouch ? 0 : h;
+  else if (pl.onG) pl.vx = pl.crouch ? 0 : h * cfg.runSpeed * (pl.block ? 0.4 : 1);
+  else airMove(h);
+
+  if (pressed('a')) {
+    if (pl.onG && v > 0 && oneWayUnder(pl)) { pl.drop = 8; standUp(); }
+    else if (pl.onG || pl.coyote > 0) jump();
+    else if (!wallKick()) doubleJump();
+  }
+  if (released('a') && pl.vy < 0 && pl.kick <= 0) pl.vy *= 0.45;   // short hop when Jump is let go early
+
+  if (pl.dashPress && !pl.block) {
+    const dir = pl.dashDir;
+    pl.tapDash = dir !== 0;
+    if (dir) pl.face = dir;
+    if (pl.onG && v > 0 && !dir) { pl.st = 'slide'; pl.t = cfg.dashFrames; setHeight(LOW_H); pl.crouch = false; newHits(); return; }
+    if (pl.onG && !pl.crouch) {
+      pl.st = 'dash'; pl.t = cfg.dashFrames; newHits();
+      spark(pcx() - pl.face * 10, pl.y + pl.h - 2, '#cfd6e4', 4);
+      return;
+    }
+    if (!pl.onG && cfg.airDash && pl.airDash) { startAirDash(dir || h, dir ? 0 : v, dir !== 0); return; }
+  }
+  if (tapUp && cfg.airDash && pl.airDash && !pl.block && !pl.crouch) { startAirDash(0, -1, true); return; }
+  if (tapDown && !pl.onG && cfg.airDash && pl.airDash && !pl.block) { startAirDash(0, 1, true); return; }   // air only
+
+  // Grab walls (not while rising from a kick, so wall kicks chain) and ceilings.
+  if (cfg.climb && pl.wall && h === pl.wall && v < 0 && !pl.block && (pl.onG || pl.vy >= 0) && pl.kick <= 0) {
+    pl.st = 'climb'; pl.sticky = false; pl.dashJ = false; return;
+  }
+  if (cfg.climb && !pl.onG && v < 0 && !pl.block && ceilingAbove()) {
+    pl.st = 'hang'; pl.sticky = false; pl.vy = 0; pl.dashJ = false; return;
+  }
+
+  gravity();
+  if (!pl.onG && pl.wall && h === pl.wall && pl.vy > 0 && v <= 0) {   // wall slide
+    pl.vy = Math.min(pl.vy, cfg.wallSlide); pl.airDash = true; pl.airSpec = true; pl.dashJ = false;
+  }
+  moveX(pl, pl.vx);
+  if (moveY(pl, pl.vy)) pl.vy = 0;
+}
+
+function updateDash(h) {
+  pl.vx = pl.face * cfg.dashSpeed; pl.t--;
+  if (pressed('a')) { jump(); pl.dashJ = true; return; }
+  if (pl.t <= 0 || !dashHeld(h, 0)) { pl.st = 'normal'; return; }
+  if (!blocked(pl, 0, 1)) { pl.st = 'normal'; pl.dashJ = true; return; }   // ran off a ledge
+  moveX(pl, pl.vx);
+  if (pl.t % 4 === 0) spark(pcx() - pl.face * 10, pl.y + pl.h - 2, '#8aa0c8', 1);
+  dashEnergy();
+}
+
+function updateAirDash(h, v) {
+  pl.vx = pl.adx * cfg.dashSpeed; pl.vy = pl.ady * cfg.dashSpeed; pl.t--;
+  if (pressed('a')) {
+    if (pl.wall) { wallKick(); return; }
+    if (doubleJump()) { pl.dashJ = pl.adx !== 0; return; }
+  }
+  if (pl.t <= 0 || !dashHeld(h, v)) {
+    pl.st = 'normal'; pl.dashJ = false;
+    pl.vy = pl.ady < 0 ? pl.vy * 0.4 : 0;
+    return;
+  }
+  const hitX = pl.adx && moveX(pl, pl.vx), hitY = pl.ady && moveY(pl, pl.vy);
+  if (hitX || hitY) { pl.st = 'normal'; pl.vy = 0; }
+  dashEnergy();
+}
+
+const zapColor = () => tier().sparks[Math.floor(Math.random() * 3)];
+// Blue-white sparks streaming off the shield.
+function dashEnergy() {
+  const dx = pl.st === 'airdash' ? pl.adx : pl.face, dy = pl.st === 'airdash' ? pl.ady : 0;
+  const side = (Math.random() - 0.5) * 46;   // spread along the shield face
+  const ex = pcx() + dx * 26 - dy * side, ey = pcy() + dy * 26 + dx * side;
+  parts.push({
+    x: ex + (Math.random() - 0.5) * 6, y: ey + (Math.random() - 0.5) * 6,
+    vx: -dx * (0.5 + Math.random() * 1.5), vy: -dy * (0.5 + Math.random() * 1.5) + (Math.random() - 0.5) * 1.5,
+    life: 10 + Math.random() * 8, col: zapColor(),
+  });
+}
+function zap(x, y) {   // one lightning spark
+  parts.push({ x: x + (Math.random() - 0.5) * 6, y: y + (Math.random() - 0.5) * 6, vx: -pl.face * (0.5 + Math.random() * 1.5), vy: (Math.random() - 0.5) * 1.5, life: 8 + Math.random() * 6, col: zapColor() });
+}
+function updateSlide() {
+  pl.vx = pl.face * cfg.dashSpeed * 1.1; pl.t--;
+  if (pressed('a') && canStand()) { jump(); return; }
+  const hitWall = moveX(pl, pl.vx);
+  gravity(); if (moveY(pl, pl.vy)) pl.vy = 0;
+  if (pl.t <= 0 || hitWall || !blocked(pl, 0, 1)) {
+    if (canStand()) { setHeight(STAND_H); pl.st = 'normal'; } else pl.st = 'crawl';
+  }
+}
+
+function updateCrawl(h) {
+  if (h) pl.face = h;
+  pl.vx = h * 1.3 * (pl.block ? 0.5 : 1);
+  if (pressed('b')) { pl.st = 'slide'; pl.t = cfg.dashFrames; newHits(); return; }
+  if (canStand() && !I.d) { setHeight(STAND_H); pl.st = 'normal'; return; }
+  moveX(pl, pl.vx);
+  gravity(); if (moveY(pl, pl.vy)) pl.vy = 0;
+}
+
+function updateClimb(h, v) {
+  if (pressed('a')) { wallKick(); return; }
+  if (hookAttached() && !I.rt) hk = null;
+  if (pl.dashPress) {   // dash off the wall
+    if (hookAttached()) hk = null;
+    pl.st = 'normal'; pl.sticky = false;
+    if (!h) pl.face = -pl.wall;
+    updateNormal(h, v, false);
+    return;
+  }
+  // Normal climbing needs Up + toward; after a grapple pull, holding toward is enough.
+  const stay = pl.sticky ? (pl.wall && h === pl.wall && v <= 0) : (pl.wall && h === pl.wall && v < 0);
+  if (!stay || !cfg.climb) {
+    if (hookAttached()) hangFromGrapple(); else { pl.st = 'normal'; pl.sticky = false; }
+    return;
+  }
+  pl.vx = 0; pl.vy = 0; pl.face = pl.wall;
+  if (v >= 0) return;
+  if (climbOntoLedge()) return;
+  if (moveY(pl, -cfg.climbSpeed) && ceilingAbove()) { pl.st = 'hang'; pl.sticky = false; }
+}
+
+function updateHang(h, v) {
+  if (hookAttached() && !I.rt) hk = null;
+  const jumped = pressed('a');
+  // Switching from Up to Down keeps your grip for a few frames, so Down + Melee can kick below.
+  pl.hangGrace = I.u ? 0 : (pl.hangGrace || 0) + 1;
+  const holding = I.u || (I.d && pl.hangGrace < 7);
+  if (!holding || !cfg.climb || jumped || pl.dashPress || !ceilingAbove()) {
+    if (hookAttached()) {
+      if (!jumped && !pl.dashPress) { hangFromGrapple(); return; }
+      hk = null;
+    }
+    pl.st = 'normal'; pl.sticky = false; pl.vy = 0;
+    if (pl.dashPress) updateNormal(h, v, false);   // dash off the ceiling
+    return;
+  }
+  if (h) pl.face = h;
+  pl.vx = h * cfg.climbSpeed * 1.2; pl.vy = 0;
+  moveX(pl, pl.vx);
+  refreshAir();
+}
+
+function updateAttack(h) {
+  const a = pl.atk;
+  pl.t++;
+  if (attackActive()) { const [tx, ty] = attackTip(); zap(pcx() + pl.face * tx, pl.y + ty); }
+  if (attackRecovering() && pressed('a') && (pl.onG || pl.coyote > 0) && a.kind !== 'crawl') { pl.atk = null; jump(); return; }
+  if (attackRecovering() && pressed('b') && pl.onG && a.kind !== 'crawl') { pl.atk = null; pl.st = 'dash'; pl.t = cfg.dashFrames; newHits(); return; }
+  if (anchored()) {   // stay on the ceiling, rope or wall while kicking
+    if (a.on === 'rope') {
+      if (!hookAttached() || !I.rt || pressed('a')) {   // let go, or jump off
+        if (pressed('a')) pl.vy = Math.min(pl.vy, -cfg.jumpPower);
+        hk = null; refreshAir(); endAttack(); return;
+      }
+      ropeStep(h, dirV());
+    } else if (a.on === 'wall') {
+      pl.vx = 0; pl.vy = 0;
+      if (pressed('a')) { pl.atk = null; wallKick(); return; }
+      if (!pl.wall || !cfg.climb) { endAttack(); return; }
+    } else {
+      pl.vx = 0; pl.vy = 0;
+      if (!ceilingAbove() || !cfg.climb) { endAttack(); return; }
+    }
+    if (pl.queued && attackRecovering()) { pl.queued = false; onMelee(dirH(), dirV()); return; }
+    if (pl.t >= a.su + a.ac + a.rc) endAttack();
+    return;
+  }
+  if (a.kind === 'air') airMove(h); else pl.vx *= a.kind === 'dstrike' ? 0.9 : 0.7;
+  gravity();
+  moveX(pl, pl.vx);
+  if (moveY(pl, pl.vy)) { pl.vy = 0; if (a.kind === 'air' && pl.t < a.su + a.ac) pl.t = a.su + a.ac; }
+  if (pl.queued && attackRecovering()) { pl.queued = false; onMelee(dirH(), dirV()); return; }   // uses the direction held now
+  if (pl.t >= a.su + a.ac + a.rc) endAttack();
+}
+
+function updateDive() {
+  zap(pcx() + pl.face * 3, pl.y + pl.h);
+  pl.vx = pl.face * 2.5; pl.vy = 8;
+  moveX(pl, pl.vx);
+  if (moveY(pl, pl.vy)) { pl.st = 'normal'; pl.vy = 0; spark(pcx(), pl.y + pl.h, '#cfd6e4', 8); }
+}
+
+function updateSpecial() {
+  pl.t--;
+  const [tx, ty] = specialTip(), ex = pcx() + pl.face * tx, ey = pl.y + ty;
+  for (let i = 0; i < 2; i++) {   // energy sparks trailing from the fist or foot
+    parts.push({
+      x: ex + (Math.random() - 0.5) * 8, y: ey + (Math.random() - 0.5) * 8,
+      vx: -pl.face * (0.5 + Math.random() * 1.5), vy: (Math.random() - 0.5) * 1.5 + (pl.sk === 'rise' ? 1.5 : 0),
+      life: 12 + Math.random() * 8, col: zapColor(),
+    });
+  }
+  if (pl.sk === 'rush') { pl.vx = pl.face * 9; pl.vy = 0; moveX(pl, pl.vx); }
+  else { pl.vx = pl.face * 1.8; gravity(); moveX(pl, pl.vx); if (moveY(pl, pl.vy)) pl.vy = 0; }
+  if (pl.t <= 0) { pl.st = 'normal'; pl.dashJ = false; }
+}
+
+function updateGrab() {
+  const e = pl.held;
+  pl.t--; pl.vx = 0;
+  if (e) { e.x = pl.face > 0 ? pl.x + pl.w - 2 : pl.x - e.w + 2; e.y = pl.y + pl.h - e.h; }
+  // While holding: Melee = overhead slam, away + Melee = fling behind, Down + Melee = ground slam.
+  // Toward + Melee, or waiting, throws forward.
+  let action = null;
+  if (pressed('y') && pl.t < 44) { const h = dirH(); action = dirV() > 0 ? 'ground' : h === -pl.face ? 'fling' : h === pl.face ? 'throw' : 'over'; }
+  else if (pl.t <= 0) action = 'throw';
+  if (action) { if (e) releaseGrab(e, action); pl.held = null; pl.st = 'normal'; }
+  gravity(); if (moveY(pl, pl.vy)) pl.vy = 0;
+}
+
+function releaseGrab(e, action) {
+  const F = heavyType(e), f = pl.face;
+  hitstop = Math.max(hitstop, cfg.hitPause); e.flash = 6;
+  spark(e.x + e.w / 2, e.y + e.h / 2, '#fff4c2', 10);
+  if (action === 'throw' || action === 'fling') {   // thrown enemies hit others on the way
+    const dir = action === 'throw' ? f : -f;
+    if (action === 'fling') e.x = f > 0 ? pl.x - e.w - 2 : pl.x + pl.w + 2;
+    e.st = 'thrown'; e.vx = dir * 7; e.vy = -4; e.face = -dir; e.thrownHit = new Set();
+    e.hp -= F ? 6 : 2;
+    return;
+  }
+  const dmg = action === 'over' ? (F ? 7 : 3) : (F ? 5 : 2);
+  e.hp -= dmg;
+  if (action === 'over') {   // slammed over your head onto the other side
+    e.x = f > 0 ? pl.x - e.w - 2 : pl.x + pl.w + 2;
+    e.vx = -f * 1.5; e.vy = -2; e.st = 'down'; e.t = F ? 45 : 35;
+    pl.face = -f;
+  } else {   // slammed into the floor, bounces up for a follow-up
+    e.vx = f * 0.6; e.vy = -7.5; e.st = 'hurt'; e.t = 34;
+  }
+  if (e.hp <= 0) { e.dead = true; spark(e.x + e.w / 2, e.y + e.h / 2, F ? '#c58bff' : '#ff9b4a', 18); }
+}
+// Power attack: a spin that hits all around you.
+function startPower() {
+  if (pl.atk) { pl.atk = null; pl.combo = 0; }
+  pl.st = 'power'; pl.t = 24; pl.vx = 0; pl.vy = 0; newHits();
+  standUp();
+}
+function updatePower() {
+  pl.t--; pl.vx = 0; pl.vy = 0;
+  const a = frame * 0.5;
+  zap(pcx() + Math.cos(a) * 24, pcy() + Math.sin(a) * 18);
+  if (pl.t <= 0) pl.st = 'normal';
+}
+function updateHurt() {
+  // Quick-rise: press Jump right as you get hit to recover early.
+  if (pressed('a') && pl.t >= 6) { pl.st = 'normal'; pl.vx = 0; pl.vy = -4; spark(pcx(), pl.y + pl.h, '#cfd6e4', 6); return; }
+  pl.t--;
+  gravity(); moveX(pl, pl.vx); if (moveY(pl, pl.vy)) pl.vy = 0;
+  pl.vx *= 0.9;
+  if (pl.t <= 0) pl.st = 'normal';
+}
+
+// ---------- grapple ----------
+// hk.st: 'out' flying, 'back' retracting, 'pull' yanking fodder, 'att' attached
+function hookDir(h, v) {
+  if (I.ax || I.ay) { const l = Math.hypot(I.ax, I.ay); return [I.ax / l, I.ay / l]; }   // stick: any angle
+  let dx = h, dy = v;
+  if (!dx && !dy) dx = pl.face;
+  const l = Math.hypot(dx, dy);
+  return [dx / l, dy / l];
+}
+function fireHook(h, v) {
+  const [dx, dy] = hookDir(h, v);
+  hk = { x: pcx(), y: pcy(), vx: dx * 15, vy: dy * 15, d: 0, st: 'out', tgt: null, len: 0, attF: frame, surf: false, aim: [dx, dy] };
+}
+function updateHook() {
+  if (!hk) return;
+  if (hk.st === 'out') {
+    if (!I.rt) { hk.st = 'back'; return; }   // like a dash: it only flies while RT is held
+    // Right after firing you can still correct the aim.
+    if (hk.d < 60) {
+      const h = dirH(), v = dirV();
+      if (h || v || I.ax || I.ay) {
+        const [dx, dy] = hookDir(h, v);
+        if (dx !== hk.aim[0] || dy !== hk.aim[1]) {
+          hk.aim = [dx, dy]; hk.vx = dx * 15; hk.vy = dy * 15;
+          hk.x = pcx() + dx * hk.d; hk.y = pcy() + dy * hk.d;
+        }
+      }
+    }
+    for (let s = 0; s < 3; s++) {
+      hk.x += hk.vx / 3; hk.y += hk.vy / 3; hk.d += 5;
+      for (const p of hooks) if (Math.hypot(p[0] - hk.x, p[1] - hk.y) < 16) { hk.x = p[0]; hk.y = p[1]; attachToPoint(false); return; }
+      for (const e of enemies) if (!e.dead && e.st !== 'held' && overlap({ x: hk.x - 3, y: hk.y - 3, w: 6, h: 6 }, e)) { attachToEnemy(e); return; }
+      const tc = Math.floor(hk.x / T), tr = Math.floor(hk.y / T);
+      if (cfg.grappleAny && tile(tc, tr) === 2) {   // drop-through platform
+        hk.y = tr * T + 3; hk.top = tr * T;
+        spark(hk.x, hk.y, '#cfe9ff', 4); attachToPoint(true); return;
+      }
+      if (solidBox(hk.x - 1, hk.y - 1, 2, 2)) {
+        if (!cfg.grappleAny) { hk.st = 'back'; return; }
+        const l = Math.hypot(hk.vx, hk.vy);   // back out of the wall to its surface
+        for (let k = 0; k < 8 && solidBox(hk.x - 1, hk.y - 1, 2, 2); k++) { hk.x -= hk.vx / l; hk.y -= hk.vy / l; }
+        spark(hk.x, hk.y, '#cfe9ff', 4); attachToPoint(true); return;
+      }
+      if (hk.d >= cfg.grappleLen) { hk.st = 'back'; return; }
+    }
+  } else if (hk.st === 'back') {
+    const dx = pcx() - hk.x, dy = pcy() - hk.y, d = Math.hypot(dx, dy);
+    if (d < 20) { hk = null; return; }
+    hk.x += dx / d * 20; hk.y += dy / d * 20;
+  } else if (hk.st === 'pull') {
+    const e = hk.tgt;
+    if (e.dead) { hk = null; return; }
+    const dx = pcx() - (e.x + e.w / 2);
+    hk.x = e.x + e.w / 2; hk.y = e.y + e.h / 2;
+    if (Math.abs(dx) < pl.w / 2 + e.w / 2 + 6) { e.vx = 0; e.st = 'hurt'; e.t = 30; hk = null; }
+    else { e.st = 'pulled'; e.vx = Math.sign(dx) * 7; e.vy = Math.max(-3, Math.min(3, (pcy() - (e.y + e.h / 2)) * 0.2)); }
+  }
+}
+// surf = a wall, ceiling, floor or platform (round hook points are false)
+function attachToPoint(surf) {
+  pl.atk = null; pl.sticky = false; hk.surf = surf; hk.st = 'att'; hk.attF = frame;
+  standUp();
+  if (!I.rt) startPullIn({ x: hk.x, y: hk.y, surf, top: hk.top });
+  else { pl.st = 'swing'; hk.len = Math.max(30, Math.hypot(pcx() - hk.x, pcy() - hk.y)); }
+}
+function attachToEnemy(e) {
+  if (heavyType(e)) {   // fighters and heavies are too heavy: you get pulled to them
+    pl.atk = null; hk.st = 'att'; hk.tgt = e;
+    startPullIn({ e });
+  } else {
+    hk.st = 'pull'; hk.tgt = e;
+  }
+}
+function startPullIn(target) { pl.st = 'pullin'; pl.pullTo = target; pl.pullT = 40; }
+
+function updateSwing(h, v) {
+  // Letting go of RT right after the hook catches pulls you in.
+  if (hk && !I.rt && frame - hk.attF <= GRAPPLE_TAP) { startPullIn({ x: hk.x, y: hk.y, surf: hk.surf, top: hk.top }); return; }
+  if (!hk || !I.rt || pressed('a')) {   // let go, or jump off with a full jump
+    if (pressed('a')) pl.vy = Math.min(pl.vy, -cfg.jumpPower);
+    pl.st = 'normal'; pl.dashJ = false; refreshAir(); hk = null;
+    return;
+  }
+  ropeStep(h, v);
+  // Touch the hooked surface while holding toward it: stick to it (rope stays while RT is held).
+  if (hk.surf && cfg.climb) {
+    const wl = wallSide();
+    if (I.u && ceilingAbove()) { pl.st = 'hang'; pl.sticky = false; pl.vx = 0; pl.vy = 0; refreshAir(); return; }
+    if (wl && h === wl && !blocked(pl, 0, 1)) { pl.st = 'climb'; pl.sticky = true; pl.wall = wl; pl.face = wl; pl.vx = 0; pl.vy = 0; refreshAir(); return; }
+  }
+}
+// Swinging physics: reel in/out, gravity, and keep within rope length.
+function ropeStep(h, v) {
+  const minLen = hk.surf ? 14 : 30;
+  if (v < 0) hk.len = Math.max(minLen, hk.len - 3);
+  if (v > 0) hk.len = Math.min(cfg.grappleLen, hk.len + 2);
+  pl.vy += cfg.gravity; pl.vx += h * 0.22; pl.vx *= 0.995;
+  if (h) pl.face = h;
+  if (moveX(pl, pl.vx)) pl.vx = 0;
+  if (moveY(pl, pl.vy)) pl.vy = 0;
+  // Keep the player within rope length and remove outward speed.
+  const dx = pcx() - hk.x, dy = pcy() - hk.y, d = Math.hypot(dx, dy);
+  if (d > hk.len) {
+    const nx = dx / d, ny = dy / d;
+    moveX(pl, hk.x + nx * hk.len - pl.w / 2 - pl.x);
+    moveY(pl, hk.y + ny * hk.len - pl.h / 2 - pl.y);
+    const out = pl.vx * nx + pl.vy * ny;
+    if (out > 0) { pl.vx -= out * nx; pl.vy -= out * ny; }
+  }
+}
+
+function updatePullIn() {
+  const z = pl.pullTo;
+  pl.pullT--;
+  let tx, ty;
+  if (z.e) {
+    if (z.e.dead) { pl.st = 'normal'; hk = null; return; }
+    tx = z.e.x + z.e.w / 2; ty = z.e.y + z.e.h / 2;
+    if (hk) { hk.x = tx; hk.y = ty; }
+  } else { tx = z.x; ty = z.y; }
+  const dx = tx - pcx(), dy = ty - pcy(), d = Math.hypot(dx, dy);
+  const arrived = z.e ? Math.abs(dx) < pl.w / 2 + z.e.w / 2 + 6 : d < 22;
+
+  if (arrived || pl.pullT <= 0) {
+    hk = null; pl.vx = 0; pl.dashJ = false; refreshAir();
+    if (z.e) { pl.st = 'normal'; pl.vy = 0; pl.face = Math.sign(dx) || pl.face; return; }
+    if (!z.surf || z.top !== undefined) { pl.st = 'normal'; pl.vy = z.surf ? 0 : -3; return; }
+    // Reached a wall or ceiling: hold toward it to stick.
+    pl.vy = 0;
+    if (Math.abs(dx) > 2) moveX(pl, Math.sign(dx) * 24);
+    if (dy < -2) moveY(pl, -24);
+    const wl = wallSide();
+    if (cfg.climb && wl && dirH() === wl && !blocked(pl, 0, 1)) { pl.st = 'climb'; pl.sticky = true; pl.wall = wl; pl.face = wl; }
+    else if (cfg.climb && I.u && ceilingAbove()) { pl.st = 'hang'; pl.sticky = false; }
+    else pl.st = 'normal';
+    return;
+  }
+  pl.vx = dx / d * 12; pl.vy = dy / d * 12;
+  const hitX = moveX(pl, pl.vx), hitY = moveY(pl, pl.vy);
+  if (z.surf && (hitX || hitY)) pl.pullT = 0;
+  else if (hitX && hitY) { pl.st = 'normal'; hk = null; }
+}
+
+// ---------- enemies ----------
+function updateEnemies() {
+  for (const e of enemies) {
+    if (e.dead) continue;
+    e.onG = !e.fly && blocked(e, 0, 1);
+    if (e.flash > 0) e.flash--;
+    if (e.st === 'held') continue;
+    if (e.st === 'pulled') {
+      if (hk && hk.tgt === e) { moveX(e, e.vx); moveY(e, e.vy); continue; }
+      e.st = 'hurt'; e.t = 10; e.vx = 0;
+    }
+    if (e.st === 'thrown') { updateThrown(e); continue; }
+    if (e.fly) { updateDrone(e); continue; }
+    updateWalker(e);
+  }
+}
+function enemyShot(x, y, vx, vy, extra) {
+  shots.push(Object.assign({ owner: 'e', x, y, vx, vy, r: 3, dmg: 8, life: 200, grav: 0, col: '#ff5a5a' }, extra || {}));
+}
+// Ground enemies: fodder, heavy, fighter and kicker.
+function updateWalker(e) {
+  const ecx = e.x + e.w / 2, dx = pcx() - ecx, adx = Math.abs(dx), dy = pcy() - (e.y + e.h / 2);
+  const K = e.type === 'K', H = e.type === 'H';
+  e.vy = Math.min(e.vy + 0.4, 8);
+  switch (e.st) {
+    case 'hurt': case 'down': case 'broken':
+      e.t--; e.vx *= 0.85;
+      if (e.t <= 0 && e.onG) { e.st = 'walk'; e.cd = Math.max(e.cd, 30); }
+      break;
+    case 'hop':   // kicker backs off after attacking
+      e.t--;
+      if (e.t <= 0 && e.onG) { e.st = 'walk'; e.vx = 0; }
+      break;
+    case 'walk':
+      if (adx > 2) e.face = Math.sign(dx);
+      e.gm = Math.max(0, e.gm - 0.15);
+      e.cd--;
+      if (e.type === 'f') {
+        e.vx = (adx < 320 && adx > 40) ? e.face * 0.7 : 0;
+        if (e.cd <= 0 && adx < 380 && Math.abs(dy) < 140) {   // high shots: crouch; low shots: jump
+          e.cd = 140 + Math.random() * 60;
+          enemyShot(ecx + e.face * 10, e.aim === 'high' ? e.y - 6 : e.y + 14, e.face * 3.2, 0);
+        }
+      } else if (H) {
+        e.vx = adx > 40 && adx < 420 ? e.face * 0.5 : 0;
+        if (adx < 150 && Math.abs(dy) < 80 && e.cd <= 0) { e.st = 'windup'; e.t = 40; }
+      } else {
+        const speed = K ? 1.6 : 1.1, reach = K ? 92 : 76;
+        e.vx = adx > 56 && adx < 420 ? e.face * speed : 0;
+        if (adx < reach && Math.abs(dy) < 70 && e.cd <= 0) { e.st = 'windup'; e.t = K ? 14 : 26; }
+      }
+      break;
+    case 'windup':
+      e.vx = 0; e.t--;
+      if (e.t > 0) break;
+      e.hitDone = false;
+      if (H) {   // ground slam: shockwaves run along the floor both ways (jump them or block)
+        e.st = 'strike'; e.t = 8;
+        for (const d of [-1, 1]) enemyShot(ecx + d * 18, e.y + e.h - 6, d * 3.6, 0, { r: 6, dmg: 12, life: 100, col: '#ffb03a', wave: true });
+        spark(ecx, e.y + e.h, '#ffb03a', 14);
+      } else {
+        e.st = 'strike'; e.t = K ? 10 : 12; e.vx = e.face * (K ? 6 : 4.5);
+        e.antiAir = pl.y + pl.h < e.y + 8;
+        if (K && e.antiAir) e.vy = -7;   // kicker jumps up to meet you
+      }
+      break;
+    case 'strike': {
+      e.t--; e.vx *= 0.9;
+      if (H) e.hb = { x: e.x - 26, y: e.y + e.h - 14, w: e.w + 52, h: 14 };
+      else if (K) e.hb = e.antiAir
+        ? { x: e.face > 0 ? e.x + e.w - 8 : e.x - 22, y: e.y - 24, w: 30, h: 40 }
+        : { x: e.face > 0 ? e.x + e.w : e.x - 38, y: e.y + 14, w: 38, h: 20 };
+      else e.hb = e.antiAir
+        ? { x: e.face > 0 ? e.x + e.w - 6 : e.x - 26, y: e.y - 34, w: 32, h: 52 }
+        : { x: e.face > 0 ? e.x + e.w : e.x - 34, y: e.y + 6, w: 34, h: 26 };
+      if (!e.hitDone && overlap(e.hb, pl)) { e.hitDone = true; hurtPlayer(H ? 16 : K ? 10 : 14, ecx); }
+      if (e.t <= 0) { e.st = 'recover'; e.t = H ? 50 : K ? 22 : 36; e.hb = null; }
+      break;
+    }
+    case 'recover':
+      e.vx = 0; e.t--;
+      if (e.t <= 0) {
+        e.st = 'walk'; e.cd = H ? 110 : 40;
+        if (K && Math.random() < 0.5) { e.st = 'hop'; e.t = 20; e.vx = -e.face * 4; e.vy = -5; }
+      }
+      break;
+  }
+  moveX(e, e.vx);
+  if (moveY(e, e.vy)) e.vy = 0;
+}
+// Drones hover above and to the side of you and fire aimed shots.
+function updateDrone(e) {
+  const ecx = e.x + e.w / 2, ecy = e.y + e.h / 2, dx = pcx() - ecx, dy = pcy() - ecy, dist = Math.hypot(dx, dy);
+  if (e.st === 'down' || e.st === 'broken') e.st = 'hurt';
+  if (e.st === 'hurt') {
+    e.t--; e.vx *= 0.9; e.vy *= 0.9;
+    moveX(e, e.vx); moveY(e, e.vy);
+    if (e.t <= 0) e.st = 'walk';
+    return;
+  }
+  if (Math.abs(dx) > 2) e.face = Math.sign(dx);
+  let tx = e.homeX, ty = e.homeY + Math.sin(frame * 0.05 + e.seed) * 10;
+  if (dist < 420) { tx = pcx() - e.face * 110 - e.w / 2; ty = Math.max(2 * T, pl.y - 80 + Math.sin(frame * 0.05 + e.seed) * 12); }
+  e.vx = Math.max(-1.6, Math.min(1.6, e.vx * 0.92 + (tx - e.x) * 0.006));
+  e.vy = Math.max(-1.4, Math.min(1.4, e.vy * 0.92 + (ty - e.y) * 0.006));
+  moveX(e, e.vx); moveY(e, e.vy);
+  e.cd--;
+  if (e.cd <= 0 && dist < 400) {
+    e.cd = 130 + Math.random() * 50;
+    enemyShot(ecx, ecy + 4, dx / dist * 2.8, dy / dist * 2.8);
+  }
+}
+function updateThrown(e) {
+  e.vy = Math.min(e.vy + 0.4, 8);
+  moveX(e, e.vx);
+  const landed = moveY(e, e.vy);
+  for (const o of enemies) {   // thrown enemies knock into others
+    if (o === e || o.dead || e.thrownHit.has(o) || o.st === 'held' || !overlap(e, o)) continue;
+    e.thrownHit.add(o);
+    hitEnemy(o, { dmg: 3, gd: 40, kx: Math.sign(e.vx) * 4, ky: -4, stun: 30 }, e.x + e.w / 2);
+  }
+  if (landed && e.vy >= 0) {
+    e.vy = 0; e.vx = 0;
+    if (e.fly) { e.dead = true; spark(e.x + e.w / 2, e.y + e.h / 2, '#ff9b4a', 18); return; }   // drones crash
+    if (e.hp <= 0) { e.dead = true; spark(e.x + e.w / 2, e.y + e.h / 2, '#ff9b4a', 18); }
+    else { e.st = heavyType(e) ? 'down' : 'hurt'; e.t = heavyType(e) ? 50 : 26; }
+  }
+}
+
+// ---------- shots and effects ----------
+function updateShots() {
+  for (const s of shots) {
+    s.life--; s.vy += s.grav; s.x += s.vx; s.y += s.vy;
+    if (solidBox(s.x - 1, s.y - 1, 2, 2)) { s.life = 0; spark(s.x, s.y, s.col, 4); continue; }
+    const box = { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 };
+    if (s.owner === 'p') {
+      for (const e of enemies) {
+        if (e.dead || e.st === 'held' || s.hits.has(e) || !overlap(box, e)) continue;
+        s.hits.add(e);
+        hitEnemy(e, { dmg: s.dmg, gd: s.gd, kx: Math.sign(s.vx) * (s.big ? 3 : 0.6), ky: 0, stun: s.big ? 22 : 10, ranged: true }, s.x);
+        if (!s.pierce) { s.life = 0; break; }
+      }
+    } else if (overlap(box, pl)) { hurtPlayer(s.dmg, s.x); s.life = 0; }
+  }
+  shots = shots.filter(s => s.life > 0 && s.x > -50 && s.x < LW * T + 50);
+  for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vx *= 0.9; p.vy *= 0.9; p.life--; }
+  parts = parts.filter(p => p.life > 0);
+  for (const p of pops) { p.y -= 0.5; p.life--; }
+  pops = pops.filter(p => p.life > 0);
+}
+
+// ---------- main update ----------
+function update() {
+  frame++;
+  I = readInput();
+  history.push({ h: dirH(), v: dirV() });
+  if (history.length > 40) history.shift();
+  if (hitstop > 0) { hitstop--; return; }   // input stays "pressed" until the freeze ends
+  weaponSwitch();
+  if (menu) { menuInput(); Prev = I; return; }
+  updatePlayer();
+  updateHook();
+  updateEnemies();
+  updateShots();
+  camX = Math.max(0, Math.min(LW * T - VW, pcx() - VW / 2 + pl.face * 60));
+  Prev = I;
+}
+
+// ---------- drawing: world ----------
+const city = [];
+{
+  let x = 0, seed = 7;
+  const rnd = () => ((seed = seed * 16807 % 2147483647) / 2147483647);
+  while (x < LW * T) { const w = 40 + rnd() * 70, h = 80 + rnd() * 220; city.push([x, w, h, rnd()]); x += w + 6; }
+}
+function drawBackground() {
+  const bg = g.createLinearGradient(0, 0, 0, VH);
+  bg.addColorStop(0, '#141b2b'); bg.addColorStop(1, '#0c1018');
+  g.fillStyle = bg; g.fillRect(0, 0, VW, VH);
+  for (const [x, w, h, r] of city) {
+    const sx = x - camX * 0.35;
+    if (sx + w < 0 || sx > VW) continue;
+    g.fillStyle = '#1a2338'; g.fillRect(sx, VH - h - 60, w, h + 60);
+    if (r < 0.45) continue;
+    g.fillStyle = '#2a3654';
+    for (let wy = VH - h - 50; wy < VH - 80; wy += 18)
+      for (let wx = sx + 6; wx < sx + w - 8; wx += 14)
+        if (((wx * 7 + wy) | 0) % 5 === 0) g.fillRect(wx, wy, 5, 7);
+  }
+}
+function drawLevel() {
+  const c0 = Math.floor(camX / T), c1 = c0 + VW / T + 1;
+  for (let r = 0; r < LH; r++) for (let c = c0; c <= c1; c++) {
+    const t = tile(c, r);
+    if (t === 1) {
+      g.fillStyle = '#283041'; g.fillRect(c * T, r * T, T, T);
+      if (tile(c, r - 1) !== 1) { g.fillStyle = '#46536d'; g.fillRect(c * T, r * T, T, 3); }
+    } else if (t === 2) {
+      g.fillStyle = '#8a94a8'; g.fillRect(c * T, r * T, T, 4);
+      g.fillStyle = '#5b6478'; g.fillRect(c * T, r * T + 4, T, 2);
+    }
+  }
+  g.font = '500 13px "Chakra Petch",sans-serif'; g.fillStyle = '#8f9bb4';
+  for (const [x, y, t] of signs) g.fillText(t, x, y);
+  for (const [x, y] of hooks) {
+    g.strokeStyle = '#7fe3ff'; g.lineWidth = 2;
+    g.beginPath(); g.arc(x, y, 7, 0, 6.28); g.stroke();
+    g.fillStyle = '#1d3b4a'; g.beginPath(); g.arc(x, y, 4, 0, 6.28); g.fill();
+  }
+}
+function drawEffects() {
+  for (const s of shots) {
+    if (s.owner === 'p') {   // player shots, coloured by energy level
+      const t = tier(), glow = s.big ? t.bigGlow : t.shotGlow, r = s.r * tierSize();
+      if (glow) { g.fillStyle = glow; g.beginPath(); g.arc(s.x, s.y, r * 1.8, 0, 6.28); g.fill(); }
+      g.fillStyle = s.big ? t.big : t.shot; g.beginPath(); g.arc(s.x, s.y, r, 0, 6.28); g.fill();
+      if (s.big || glow) { g.fillStyle = '#fff'; g.beginPath(); g.arc(s.x, s.y, r * 0.5, 0, 6.28); g.fill(); }
+      if (s.big) crackle(s.x, s.y, 18 * tierSize(), 3); else if (frame % 3 === 0) crackle(s.x, s.y, 7 * tierSize(), 1);
+    } else if (s.wave) {   // shockwave rolling along the floor
+      g.fillStyle = '#ffb03a88'; g.beginPath(); g.ellipse(s.x, s.y + 2, 10, 7 + Math.sin(frame * 0.6) * 2, 0, Math.PI, 0); g.fill();
+      g.fillStyle = '#fff1d6'; g.fillRect(s.x - 4, s.y + 1, 8, 2);
+    } else { g.fillStyle = s.col; g.beginPath(); g.arc(s.x, s.y, s.r, 0, 6.28); g.fill(); }
+  }
+  for (const p of parts) { g.globalAlpha = Math.min(1, p.life / 12); g.fillStyle = p.col; g.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }
+  g.globalAlpha = 1;
+  g.textAlign = 'center'; g.font = '700 14px "Chakra Petch",sans-serif';
+  for (const p of pops) {
+    g.globalAlpha = Math.min(1, p.life / 20);
+    g.fillStyle = '#000'; g.fillText(p.txt, p.x + 1, p.y + 1);
+    g.fillStyle = p.col; g.fillText(p.txt, p.x, p.y);
+  }
+  g.globalAlpha = 1; g.textAlign = 'left';
+}
+function drawHitboxes() {
+  g.lineWidth = 1;
+  g.strokeStyle = '#4dff88'; g.strokeRect(pl.x + 0.5, pl.y + 0.5, pl.w, pl.h);
+  g.strokeStyle = '#ffdd33'; for (const b of playerHitboxes()) g.strokeRect(b.r.x, b.r.y, b.r.w, b.r.h);
+  for (const e of enemies) {
+    if (e.dead) continue;
+    g.strokeStyle = '#ff6b6b'; g.strokeRect(e.x + 0.5, e.y + 0.5, e.w, e.h);
+    if (e.hb) { g.strokeStyle = '#ff2d2d'; g.strokeRect(e.hb.x, e.hb.y, e.hb.w, e.hb.h); }
+  }
+}
+function draw() {
+  drawBackground();
+  g.save(); g.translate(-Math.round(camX), 0);
+  drawLevel();
+  for (const e of enemies) if (!e.dead) drawEnemy(e);
+  if (hk) {
+    g.strokeStyle = '#cfe9ff'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(pcx(), pcy()); g.lineTo(hk.x, hk.y); g.stroke();
+    g.fillStyle = '#7fe3ff'; g.fillRect(hk.x - 3, hk.y - 3, 6, 6);
+  }
+  drawPlayer();
+  drawEffects();
+  if (cfg.hitboxes) drawHitboxes();
+  g.restore();
+  drawHUD();
+  if (menu) drawMenu();
+}
+
+// ---------- drawing: player ----------
+// The player is drawn facing right around (0,0) = top centre, then mirrored for facing left.
+// Energy look by upgrade level: 0 normal, 1 fire, 2 lightning. Applies to melee, specials, dash, shield and shots.
+const TIERS = [
+  { name: 'Normal', aura1: '#ffffff40', aura2: '#ffffff30', mid1: '#e8eef8', mid2: '#ffffff', sparks: ['#ffffff', '#cfd6e4', '#e8eef8'],
+    bolt: false, flash: true, shot: '#7fe3ff', shotGlow: null, big: '#7fe3ff', bigGlow: '#7fe3ff40', chargeA: '#7fe3ff88', chargeB: '#e8f7ff88',
+    trail: '#2f7dff33', fill1: '#ffffff30', fill2: '#e8eef828', edge: '#e8eef8', inner: '#ffffff66' },
+  { name: 'Fire', aura1: '#ff7a1a99', aura2: '#ffb27a99', mid1: '#ffb27a', mid2: '#fff1d6', sparks: ['#ffb27a', '#fff1d6', '#ff7a1a'],
+    bolt: false, flash: false, shot: '#ffb27a', shotGlow: '#ff7a1a55', big: '#ff7a1a', bigGlow: '#ff7a1a66', chargeA: '#ffb27a99', chargeB: '#fff1d699',
+    trail: '#ff7a1a33', fill1: '#ff7a1a40', fill2: '#ffb27a33', edge: '#ffb27a', inner: '#fff1d688' },
+  { name: 'Lightning', aura1: '#3a9cff66', aura2: '#9fdcff66', mid1: '#9fdcff', mid2: '#e8f7ff', sparks: ['#9fdcff', '#ffffff', '#5ab8ff'],
+    bolt: true, flash: false, shot: '#9fdcff', shotGlow: '#9fdcff55', big: '#3a9cff', bigGlow: '#3a9cff66', chargeA: '#5ab8ff99', chargeB: '#e8f7ff99',
+    trail: '#3a9cff33', fill1: '#3a9cff40', fill2: '#5ab8ff33', edge: '#9fdcff', inner: '#e8f7ff88' },
+];
+const tier = () => TIERS[cfg.tier] || TIERS[0];
+// Each upgrade hits much harder and looks bigger: damage and guard damage multipliers, effect size.
+const TIER_POWER = [1, 2, 3.5], TIER_SIZE = [1, 1.3, 1.6];
+const tierPower = () => TIER_POWER[cfg.tier] || 1, tierSize = () => TIER_SIZE[cfg.tier] || 1;
+const COL = { body: '#cfd6e4', head: '#dfe5ee', plate: '#ffffff', visor: '#7fe3ff', core: '#7fe3ff', arm: '#151a24', hand: '#cfd6e4', leg: '#151a24', joint: '#8a95a8', glow: '#7fe3ffaa', boot: '#cfd6e4', gun: '#7fe3ff', dark: '#0b0f16', scarf: '#e0303f', scarf2: '#a81f2c' };
+// Metal shading: a vertical sheen from bright highlight to dark base (silver plates or gunmetal suit).
+function metal(y, h, kind) {
+  const gr = g.createLinearGradient(0, y, 0, y + h);
+  if (kind === 'dark') { gr.addColorStop(0, '#3a4456'); gr.addColorStop(0.45, '#1a2030'); gr.addColorStop(1, '#090c12'); }
+  else { gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, '#d5dce6'); gr.addColorStop(0.7, '#8e99ab'); gr.addColorStop(1, '#5d6779'); }
+  return gr;
+}
+function shine(x, y, len) { g.fillStyle = '#ffffffcc'; g.fillRect(x, y, len, 1); }   // specular glint
+// Cyborg ninja limb: black suit, a silver armour plate on the upper segment,
+// a glowing cyan circuit line along it and small metal joints.
+function limb(pts, col, w) {
+  const body = col === COL.arm || col === COL.leg;
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  let minY = pts[1], maxY = pts[1];
+  for (let i = 1; i < pts.length; i += 2) { minY = Math.min(minY, pts[i]); maxY = Math.max(maxY, pts[i]); }
+  g.strokeStyle = body ? metal(minY - w, maxY - minY + w * 2, 'dark') : col; g.lineWidth = w;
+  g.beginPath(); g.moveTo(pts[0], pts[1]);
+  for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
+  g.stroke();
+  if (!body) return;
+  const [x0, y0, x1, y1] = pts;
+  const px0 = x0 + (x1 - x0) * 0.3, py0 = y0 + (y1 - y0) * 0.3, px1 = x0 + (x1 - x0) * 0.7, py1 = y0 + (y1 - y0) * 0.7;
+  g.strokeStyle = metal(Math.min(py0, py1) - w / 2, Math.abs(py1 - py0) + w, 'silver'); g.lineWidth = w - 0.5;
+  g.beginPath(); g.moveTo(px0, py0); g.lineTo(px1, py1); g.stroke();
+  g.strokeStyle = '#ffffffcc'; g.lineWidth = 0.8;   // glint along the plate
+  g.beginPath(); g.moveTo(px0 - 0.8, py0 - 0.8); g.lineTo(px1 - 0.8, py1 - 0.8); g.stroke();
+  g.strokeStyle = COL.glow; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(pts[0], pts[1]);
+  for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
+  g.stroke();
+  g.fillStyle = COL.joint;
+  for (let i = 2; i < pts.length - 2; i += 2) { g.beginPath(); g.arc(pts[i], pts[i + 1], w * 0.4, 0, 6.28); g.fill(); }
+}
+function neck(x, y, w, h) {   // black suit neck with a cyan circuit line
+  g.fillStyle = metal(y, h, 'dark'); g.fillRect(x, y, w, h);
+  g.fillStyle = COL.glow; g.fillRect(x + w / 2 - 0.5, y, 1, h);
+}
+// Masked helmet with a glowing visor slit, plus a red scarf trailing behind that flows with your speed.
+function robotHead(x, y, w, h) {
+  const speed = Math.min(1, Math.abs(pl.vx) / 5 + Math.abs(pl.vy) / 10);
+  for (const [len, yo, col] of [[16, 0.35, COL.scarf], [12, 0.6, COL.scarf2]]) {
+    const L = len + speed * 10;
+    g.strokeStyle = col; g.lineWidth = 2.5; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x + 1, y + h * yo);
+    for (let k = 1; k <= 4; k++) g.lineTo(x + 1 - L * k / 4, y + h * yo + Math.sin(frame * 0.3 + k * 1.3 + yo * 5) * (1.5 + k * 0.6) + k * (1 - speed));
+    g.stroke();
+  }
+  g.fillStyle = metal(y, h, 'dark'); g.fillRect(x, y + 1, w, h - 1);           // hood
+  g.fillStyle = metal(y + h * 0.3, h * 0.7, 'silver'); g.fillRect(x + 3, y + h * 0.3, w - 3, h * 0.7);   // face mask
+  shine(x + 2, y + 2, w - 4);
+  g.fillStyle = COL.dark; g.fillRect(x + 4, y + h * 0.42, w - 4, Math.max(2, h * 0.2));   // eye band
+  g.fillStyle = COL.visor; g.fillRect(x + w - 6, y + h * 0.45, 5, Math.max(1.5, h * 0.13));   // glowing eye slit
+  g.fillStyle = COL.scarf; g.fillRect(x, y + h * 0.28, w, 2);                    // headband
+  g.fillStyle = COL.plate; g.fillRect(x + 4, y + h * 0.82, w - 6, 1.2);           // mask seam
+}
+// Torso: black suit, angled silver chest plate, glowing spine line, sword hilt over the back shoulder.
+let swordOut = false;   // set while drawing: the back scabbard shows empty when the sword is in hand
+function robotBody(x, y, w, h) {
+  g.strokeStyle = COL.dark; g.lineWidth = 2.5;                                  // scabbard on the back
+  g.beginPath(); g.moveTo(x + 2, y + h - 2); g.lineTo(x - (swordOut ? 2 : 5), y - (swordOut ? 1 : 8)); g.stroke();
+  if (!swordOut) {
+    g.fillStyle = COL.body; g.fillRect(x - 6, y - 4, 3, 1.5);                   // guard
+    g.fillStyle = COL.scarf2; g.fillRect(x - 7, y - 9, 2, 3);                   // hilt wrap
+  }
+  g.fillStyle = metal(y, h, 'dark'); g.fillRect(x, y, w, h);
+  g.fillStyle = metal(y, h * 0.7, 'silver');
+  g.beginPath(); g.moveTo(x + 1, y + 1); g.lineTo(x + w, y + 1); g.lineTo(x + w - 1, y + h * 0.55); g.lineTo(x + 3, y + h * 0.7); g.closePath(); g.fill();   // chest plate
+  g.fillStyle = COL.glow; g.fillRect(x + 1, y + 2, 1.2, h - 3);                 // spine glow
+  g.fillStyle = (frame >> 3) % 2 ? COL.core : '#e8f7ff'; g.beginPath(); g.arc(x + w / 2 + 1, y + 5, 1.8, 0, 6.28); g.fill();
+  shine(x + 2, y + 2, w - 3);                                                    // chest glint
+  g.fillStyle = metal(y - 1, 3, 'silver'); g.fillRect(x + w - 4, y - 1, 5, 3);   // shoulder plate
+  shine(x + w - 4, y - 1, 4);
+}
+// Energy ball (fist, foot, shield). Colour comes from the energy level; size scales it (1 = specials).
+function crackle(x, y, reach, count) {
+  if (!tier().bolt) return;   // only the lightning level crackles
+  g.strokeStyle = '#e8f7ff'; g.lineWidth = 1.5; g.lineCap = 'round';
+  for (let i = 0; i < count; i++) {
+    let a = Math.random() * 6.28, px = x, py = y;
+    g.beginPath(); g.moveTo(px, py);
+    for (let k = 1; k <= 3; k++) {
+      a += (Math.random() - 0.5) * 1.4;
+      px = x + Math.cos(a) * reach * k / 3 + (Math.random() - 0.5) * 3;
+      py = y + Math.sin(a) * reach * k / 3 + (Math.random() - 0.5) * 3;
+      g.lineTo(px, py);
+    }
+    g.stroke();
+  }
+}
+function energyBall(x, y, size = 1) {
+  size *= tierSize();
+  const pulse = (frame >> 1) % 2;
+  const t = tier();
+  g.fillStyle = pulse ? t.aura1 : t.aura2; g.beginPath(); g.arc(x, y, (10 + pulse * 2) * size, 0, 6.28); g.fill();
+  g.fillStyle = pulse ? t.mid1 : t.mid2; g.beginPath(); g.arc(x, y, 6 * size, 0, 6.28); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 3 * size, 0, 6.28); g.fill();
+  crackle(x, y, 15 * size, 3);
+}
+// The striking fist or foot of a melee attack: plain at Normal level (with the white swing flash), energy above.
+function strikeFx(x, y) {
+  if (attackActive() && !tier().flash) energyBall(x, y, 0.75);
+  else { g.fillStyle = COL.hand; g.fillRect(x - 3, y - 3, 6, 6); }
+}
+// Drawn sword: a glow in the energy-level colour (white, fire, lightning), silver blade, guard and red-wrapped grip.
+function sword(hx, hy, a, len = SWORD_LEN) {
+  const t = tier(), cx = Math.cos(a), sy = Math.sin(a), tx = hx + cx * len, ty = hy + sy * len;
+  g.lineCap = 'round';
+  g.strokeStyle = t.flash ? '#ffffff55' : t.aura1; g.lineWidth = 6 * tierSize();   // glow
+  g.beginPath(); g.moveTo(hx + cx * 4, hy + sy * 4); g.lineTo(tx, ty); g.stroke();
+  g.strokeStyle = COL.scarf2; g.lineWidth = 3;                                    // grip
+  g.beginPath(); g.moveTo(hx - cx * 4, hy - sy * 4); g.lineTo(hx + cx * 2, hy + sy * 2); g.stroke();
+  g.strokeStyle = COL.joint; g.lineWidth = 2;                                     // guard
+  g.beginPath(); g.moveTo(hx + cx * 2 - sy * 3.5, hy + sy * 2 + cx * 3.5); g.lineTo(hx + cx * 2 + sy * 3.5, hy + sy * 2 - cx * 3.5); g.stroke();
+  g.strokeStyle = '#c3ccd9'; g.lineWidth = 2.5;                                   // blade
+  g.beginPath(); g.moveTo(hx + cx * 3, hy + sy * 3); g.lineTo(tx, ty); g.stroke();
+  g.strokeStyle = t.flash ? '#ffffff' : t.mid2; g.lineWidth = 1;                   // bright edge
+  g.beginPath(); g.moveTo(hx + cx * 4 - sy, hy + sy * 4 + cx); g.lineTo(tx - sy * 0.5, ty + cx * 0.5); g.stroke();
+  g.fillStyle = COL.hand; g.fillRect(hx - 2.5, hy - 2.5, 5, 5);                   // hand on the grip
+  if (t.bolt && frame % 2 === 0) crackle(hx + cx * len * 0.6, hy + sy * len * 0.6, 8, 1);
+}
+// The arc a blade leaves behind as it cuts, from angle a0 to a1 around the shoulder.
+function slashTrail(a0, a1, r = SWORD_LEN + 10, cx = 4, cy = 12) {
+  if (Math.abs(a1 - a0) < 0.05) return;
+  const t = tier(), ccw = a1 < a0;
+  g.lineCap = 'round';
+  g.strokeStyle = t.flash ? '#ffffff55' : t.aura1; g.lineWidth = 9 * tierSize();
+  g.beginPath(); g.arc(cx, cy, r - 3, a0, a1, ccw); g.stroke();
+  g.strokeStyle = t.flash ? '#ffffffcc' : t.mid2; g.lineWidth = 2;
+  g.beginPath(); g.arc(cx, cy, r, a0, a1, ccw); g.stroke();
+}
+function shieldBash() {   // the block shield thrust forward as a bash
+  guardArm(4, 12, 13, 17, 25);
+  crackle(13 + 15, 17, 10, 2);   // extra charge on the leading edge
+}
+// Electromagnetic shield: a curved blue energy barrier projected from the open hand.
+function emShield(cx, cy, r) {
+  const pulse = (frame >> 1) % 2;
+  const t = tier();
+  g.fillStyle = pulse ? t.fill1 : t.fill2;
+  g.beginPath(); g.ellipse(cx, cy, r * 0.6, r, 0, -Math.PI / 2, Math.PI / 2); g.closePath(); g.fill();
+  g.strokeStyle = t.edge; g.lineWidth = 2.5;
+  g.beginPath(); g.ellipse(cx, cy, r * 0.6, r, 0, -Math.PI / 2, Math.PI / 2); g.stroke();
+  g.strokeStyle = t.inner; g.lineWidth = 1;
+  for (const k of [0.4, 0.75]) { g.beginPath(); g.ellipse(cx, cy, r * 0.6 * k, r * (0.6 + k * 0.4), 0, -Math.PI / 2, Math.PI / 2); g.stroke(); }
+  if (frame % 2 === 0) crackle(cx + r * 0.6, cy + (Math.random() - 0.5) * r, 7, 1);
+}
+function guardArm(x, y, cx, cy, r) {   // arm out, palm projecting the shield
+  limb([x, y, x + 8, y], COL.arm, 5);
+  g.fillStyle = COL.hand; g.fillRect(x + 7, y - 3, 5, 6);
+  emShield(cx, cy, r);
+}
+function drawPlayer() {
+  if (pl.inv > 0 && (frame >> 2) % 2) return;   // blink while invincible
+  const { x, y, w, h, st } = pl, f = pl.face;
+
+  // Effects drawn in world space, behind the body.
+  if (pl.charge >= CHARGE_FULL) { g.fillStyle = (frame >> 2) % 2 ? tier().chargeA : tier().chargeB; g.beginPath(); g.ellipse(pcx(), pcy(), w / 2 + 8, h / 2 + 8, 0, 0, 6.28); g.fill(); crackle(pcx(), pcy(), 26, 2); }
+  else if (pl.charge > 15) { g.fillStyle = '#7fe3ff40'; g.beginPath(); g.ellipse(pcx(), pcy(), w / 2 + 6, h / 2 + 6, 0, 0, 6.28); g.fill(); }
+  swordOut = (st === 'atk' && pl.atk.sword) || st === 'power' || st === 'dive' || (st === 'special' && pl.sk === 'rise');
+  if (tier().flash && attackActive() && !pl.atk.sword) {   // Normal level: the original white swing flash (fists)
+    const b = attackBox();
+    g.fillStyle = '#ffffffaa'; g.beginPath(); g.ellipse(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, b.h / 2, 0, 0, 6.28); g.fill();
+  }
+  if (st === 'power') {   // sword whirlwind: a ring of slashes all around you
+    const t = tier();
+    g.lineCap = 'round';
+    g.strokeStyle = t.flash ? '#ffffff44' : t.aura1; g.lineWidth = 10 * tierSize();
+    g.beginPath(); g.ellipse(pcx(), pcy(), 38, 24, 0, 0, 6.28); g.stroke();
+    g.strokeStyle = t.flash ? '#ffffffbb' : t.mid2; g.lineWidth = 2;
+    const a = frame * 0.6;
+    g.beginPath(); g.ellipse(pcx(), pcy(), 40, 26, 0, a, a + 4.2); g.stroke();
+    crackle(pcx() + Math.cos(a) * 38, pcy() + Math.sin(a) * 24, 10, 2);
+  }
+  const dashing = st === 'dash' || st === 'airdash';
+  if (dashing) {   // after-image; the shield glows with energy like the specials (drawn below)
+    const ddx = st === 'dash' ? f : pl.adx, ddy = st === 'dash' ? 0 : pl.ady;
+    g.fillStyle = tier().trail; g.fillRect(x - ddx * 16, y + 6 - ddy * 16, w, h - 10);
+  }
+
+  g.save();
+  g.translate(Math.round(x + w / 2), Math.round(y));
+  g.scale(f, 1);
+  const kick = st === 'special' && pl.sk === 'rush';
+  if (kick) { g.translate(0, 15); g.rotate(-0.22); g.translate(0, -22); }   // lifted, leaning back
+  const lean = dashing && (st === 'dash' || pl.ady === 0) ? 0.18 : 0;
+  if (!kick && lean) { g.translate(0, 22); g.rotate(lean); g.translate(0, -22); }   // leaning into a sideways charge
+  const run = pl.onG && Math.abs(pl.vx) > 0.5 && !kick ? Math.sin(frame * 0.33) : 0;
+  const moving = st === 'hang' && Math.abs(pl.vx) > 0.1;
+  const hand = moving ? Math.sin(pl.x * 0.35) : 0;   // hanging: arms alternate as you move
+  const aim = (pl.shootT > 0 || I.x) ? [pl.aimx * f, pl.aimy] : null;
+  const gunArm = (sx, sy) => {
+    const ex = sx + aim[0] * 11, ey = sy + aim[1] * 11;
+    limb([sx, sy, ex, ey], COL.arm, 5);
+    g.fillStyle = COL.gun; g.fillRect(ex - 3, ey - 3, 6, 6);
+  };
+
+  if (h <= LOW_H) {   // slide / crawl: lying flat
+    const c = st === 'crawl' && Math.abs(pl.vx) > 0.1 ? Math.sin(frame * 0.25) : 0;
+    limb([-6, 9, -12, 10 + c * 2, -17, 12], COL.leg, 5);
+    limb([-4, 10, -11, 12 - c * 2, -16, 13], COL.leg, 5);
+    robotBody(-8, 4, 14, 8);
+    neck(4, 5, 4, 3);
+    robotHead(6, 2, 9, 8);
+    if (st === 'atk' && pl.t >= pl.atk.su) {   // low jab
+      limb([6, 9, 20, 9], COL.arm, 5);
+      strikeFx(21, 9);
+    } else if (pl.block) {   // shield projected in front of the head
+      guardArm(6, 8, 12, 6, 13);
+    } else if (aim) gunArm(8, 9);
+    else limb([6, 9, 11 + c * 3, 13], COL.arm, 4);
+    g.restore(); return;
+  }
+  if (h <= CROUCH_H) {   // crouch
+    limb([-3, 13, -6, 17, -3, 22], COL.leg, 5);
+    limb([2, 13, 7, 16, 6, 22], COL.leg, 5);
+    g.fillStyle = metal(19, 3, 'silver'); g.fillRect(-7, 19, 7, 3); g.fillRect(3, 19, 7, 3);
+    robotBody(-6, 8, 12, 8);
+    neck(-2, 6, 4, 3);
+    robotHead(-6, -1, 12, 8);
+    limb([-3, 10, -1, 16], COL.arm, 4);
+    if (st === 'atk' && pl.t >= pl.atk.su) {   // low sweep
+      limb([3, 10, 15, 16], COL.arm, 5);
+      strikeFx(16, 16);
+    } else if (pl.block) guardArm(3, 10, 9, 11, 17);
+    else if (aim) gunArm(3, 10);
+    else limb([3, 10, 8, 14], COL.arm, 4);
+    g.restore(); return;
+  }
+
+  // Legs: [hip, knee, foot]
+  let back, front;
+  if (kick) { back = [-2, 22, 5, 25, -1, 30]; front = [2, 21, 11, 20, 20, 19]; }
+  else if (st === 'power') { back = [-2, 22, -6, 28, -8, 35]; front = [2, 22, 6, 28, 8, 35]; }
+  else if (st === 'atk' && anchored() && pl.atk.on === 'wall') {
+    const c = Math.sin(pl.y * 0.25) * 3, out = pl.t >= pl.atk.su;
+    back = out ? [-2, 22, -11, 24, -20, 26] : [-2, 22, -6, 26, -4, 31];
+    front = [2, 22, 7, 28 - c, 6, 34 - c];
+  }
+  else if (st === 'atk' && hangKick()) {
+    const out = pl.t >= pl.atk.su;
+    back = [-2, 22, -3, 29, -2, 35];
+    front = pl.atk.kind === 'hangkick' ? (out ? [2, 22, 11, 24, 20, 26] : [2, 22, 8, 26, 4, 31]) : (out ? [2, 22, 3, 31, 2, 40] : [2, 22, 7, 26, 3, 30]);
+  }
+  else if (st === 'hang') { const s = moving ? Math.sin(pl.x * 0.35) * 3 : Math.sin(frame * 0.1); back = [-2, 22, -3 - s, 29, -2 - s, 35]; front = [2, 22, 3 + s, 29, 2 + s, 35]; }
+  else if (st === 'climb') { const c = Math.sin(pl.y * 0.25) * 3; back = [-1, 22, 5, 26 + c, 4, 33 + c]; front = [2, 22, 7, 28 - c, 6, 34 - c]; }
+  else if (st === 'dash' || st === 'slide') { back = [-2, 22, -7, 28, -11, 33]; front = [2, 22, 7, 27, 10, 35]; }
+  else if (!pl.onG && st !== 'swing') {
+    if (pl.vy < 0) { back = [-2, 22, -5, 28, -2, 34]; front = [2, 22, 8, 25, 5, 31]; }
+    else { back = [-2, 22, -4, 29, -5, 35]; front = [2, 22, 5, 28, 4, 34]; }
+  }
+  else if (run) { back = [-2, 22, run * 3 - 1, 28, -2 + run * 7, 35]; front = [2, 22, 3 - run * 3, 28, 2 - run * 7, 35]; }
+  else { back = [-3, 22, -3, 29, -4, 35]; front = [3, 22, 3, 29, 4, 35]; }
+  limb(back, COL.leg, 5); limb(front, COL.leg, 5);
+  g.fillStyle = metal(Math.min(back[5], front[5]) - 3, 8, 'silver');
+  g.fillRect(back[4] - 3, back[5] - 3, 7, 4); g.fillRect(front[4] - 3, front[5] - 3, 7, 4);
+
+  if (st === 'dive') {   // plunging stab: both hands on the grip, blade straight down past the feet
+    limb([-4, 12, 1, 20], COL.arm, 4);
+    sword(3, 21, Math.PI / 2, SWORD_LEN);
+    if (!tier().flash) energyBall(3, 21 + SWORD_LEN, 0.55);
+  }
+
+  // Back arm
+  if (kick) limb([-4, 12, -10, 9], COL.arm, 4);
+  else if (st === 'dive') {}   // holding the sword with the front hand (drawn above)
+  else if (st === 'power') limb([-4, 12, -16, 11], COL.arm, 5);
+  else if (dashing) limb([-4, 12, -9, 18], COL.arm, 4);
+  else if (st === 'hang') limb([-4, 12, -3 - hand * 5, -1 + Math.max(0, hand) * 3], COL.arm, 4);   // hand over hand
+  else if (st === 'swing' || (st === 'atk' && hangKick())) limb([-4, 12, -3, -1], COL.arm, 4);
+  else if (st === 'atk' && anchored()) limb([-2, 12, 6, 6], COL.arm, 4);   // wall: hand on the wall
+  else if (st === 'climb') limb([-2, 12, 6, 6 + Math.cos(pl.y * 0.25) * 3], COL.arm, 4);
+  else limb([-4, 12, -4 - run * 4, 21], COL.arm, 4);
+
+  // Body and head
+  robotBody(-6, 10, 12, 13);
+  neck(-2, 7, 4, 4);
+  robotHead(-6, -1, 12, 9);
+
+  // Front arm
+  const heavyReady = pl.yHold >= HEAVY_HOLD && pl.onG && st === 'normal';
+  if (st === 'power') { const a = frame * 0.6, [hx, hy] = swordHand(a); limb([4, 12, hx, hy], COL.arm, 5); sword(hx, hy, a); }
+  else if (st === 'dive') limb([4, 12, 3, 21], COL.arm, 5);
+  else if (heavyReady) {   // hand on the hilt over the shoulder, ready to draw
+    limb([4, 12, -6, 5, -11, 2], COL.arm, 5);
+    g.fillStyle = COL.hand; g.fillRect(-13.5, -0.5, 5, 5);
+    if (!tier().flash) energyBall(-11, 2, 0.45); else { g.fillStyle = '#ffffff55'; g.beginPath(); g.arc(-11, 2, 5, 0, 6.28); g.fill(); }
+  }
+  else if (st === 'atk' && pl.atk.sword) {   // sword slash: wind-up at the start angle, cut, then hold the follow-through
+    const a = attackSwordAngle(), [hx, hy] = swordHand(a);
+    if (attackActive() || (pl.t >= pl.atk.su && pl.t < pl.atk.su + pl.atk.ac + 3)) slashTrail(SWORD_ARC[pl.atk.kind][0], a);
+    limb([4, 12, hx, hy], COL.arm, 5);
+    sword(hx, hy, a, pl.atk.kind === 'heavy' ? SWORD_LEN + 4 : SWORD_LEN);
+  }
+  else if (st === 'atk' && anchored()) {   // hands keep hold; the foot carries the energy
+    if (pl.atk.on === 'wall') limb([4, 12, 10, 4], COL.arm, 4);
+    else if (pl.atk.on === 'rope' && hk) { const dx = (hk.x - pcx()) * f, dy = hk.y - (pl.y + 12), d = Math.hypot(dx, dy) || 1; limb([4, 12, 4 + dx / d * 12, 12 + dy / d * 12], COL.arm, 4); }
+    else limb([4, 12, 3, -1], COL.arm, 4);
+    if (attackActive()) { const [tx, ty] = attackTip(); strikeFx(tx, ty); }
+  } else if (st === 'atk' && pl.t >= pl.atk.su) {
+    const k = pl.atk.kind, [tx, ty] = attackTip();
+    if (k === 'launch') limb([4, 12, 9, 4, 10, -4], COL.arm, 5);
+    else if (k === 'heavy') limb([4, 12, 22, 13], COL.arm, 6);
+    else limb([4, 12, 16, 13], COL.arm, 5);
+    strikeFx(tx, ty);
+  } else if (st === 'special' && pl.sk === 'rise') {   // rising sword slash
+    const a = riseAngle(), [hx, hy] = swordHand(a);
+    slashTrail(0.6, a);
+    limb([4, 12, hx, hy], COL.arm, 5);
+    sword(hx, hy, a);
+    if (!tier().flash) { const [ex, ey] = swordTip(a); energyBall(ex, ey, 0.6); }
+  } else if (st === 'special') {
+    limb([4, 12, -1, 8, -6, 5], COL.arm, 5);
+    const [ex, ey] = specialTip();
+    energyBall(ex, ey);
+  } else if (st === 'grab') { limb([4, 12, 13, 14], COL.arm, 5); g.fillStyle = COL.hand; g.fillRect(11, 11, 5, 5); }
+  else if (pl.block) guardArm(4, 12, 10, 17, 25);
+  else if (st === 'hang') limb([4, 12, 3 + hand * 5, -1 + Math.max(0, -hand) * 3], COL.arm, 4);
+  else if (st === 'swing' && hk) {
+    const dx = (hk.x - pcx()) * f, dy = hk.y - (pl.y + 12), d = Math.hypot(dx, dy) || 1;
+    limb([4, 12, 4 + dx / d * 12, 12 + dy / d * 12], COL.arm, 4);
+  }
+  else if (st === 'climb') limb([4, 12, 10, 4 - Math.cos(pl.y * 0.25) * 3], COL.arm, 4);
+  else if (aim) gunArm(4, 12);
+  else if (dashing) {
+    // Point the shield the way you're dashing (up, diagonal or sideways).
+    const ang = st === 'airdash' ? Math.atan2(pl.ady, pl.adx * f) - lean : 0;
+    g.save(); g.translate(0, 15); g.rotate(ang); g.translate(0, -15);
+    shieldBash();
+    g.restore();
+  }
+  else if (st === 'hurt') limb([4, 12, 10, 4], COL.arm, 4);
+  else limb([4, 12, 4 + run * 4, 21], COL.arm, 4);
+  g.restore();
+}
+
+// ---------- drawing: enemies, HUD, menu ----------
+// Enemies are drawn facing right around (0,0) = top centre, then mirrored, like the hero.
+const ECOL = {
+  f: { body: '#e86a2c', dark: '#8a3a14', limb: '#5a2a12', eye: '#ffeeaa' },
+  F: { body: '#8b4fd6', dark: '#4c2a80', limb: '#35205a', eye: '#ffeeaa' },
+  K: { body: '#2fb59a', dark: '#1a6b5a', limb: '#124a3e', eye: '#ffeeaa' },
+  H: { body: '#7d8796', dark: '#4a525e', limb: '#2e343c', eye: '#ffb03a' },
+  d: { body: '#5f7a99', dark: '#34465c', limb: '#22303f', eye: '#ff5a5a' },
+};
+function eLimb(pts, col, w) {
+  g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(pts[0], pts[1]);
+  for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
+  g.stroke();
+}
+function drawEnemy(e) {
+  const c = Object.assign({}, ECOL[e.type]);
+  if ((e.st === 'windup') && (frame >> 2) % 2) c.body = '#ffd54a';
+  if (e.st === 'broken') c.body = (frame >> 3) % 2 ? '#b98cff' : '#6c4aa0';
+  if (e.flash > 0) { c.body = '#ffffff'; c.dark = '#ffffff'; c.limb = '#dddddd'; }
+  const walk = e.onG && Math.abs(e.vx) > 0.1 ? Math.sin(frame * 0.3 + e.seed) : 0;
+  g.save();
+  g.translate(Math.round(e.x + e.w / 2), Math.round(e.y));
+  g.scale(e.face, 1);
+  if (e.st === 'down') {   // lying flat
+    g.fillStyle = c.dark; g.fillRect(-e.h / 2, e.h - 8, e.h, 8);
+    g.fillStyle = c.body; g.fillRect(-e.h / 2 + 4, e.h - 9, e.h * 0.55, 6);
+    g.restore(); drawEnemyBars(e); return;
+  }
+  if (e.st === 'hurt' && !e.fly) { g.translate(0, e.h); g.rotate(-0.25); g.translate(0, -e.h); }   // recoil
+  if (e.type === 'd') drawDrone(e, c);
+  else if (e.type === 'f') drawFodder(e, c, walk);
+  else if (e.type === 'H') drawHeavy(e, c, walk);
+  else drawFighter(e, c, walk);
+  g.restore();
+  if (e.st === 'broken') {   // dazed stars
+    for (let k = 0; k < 3; k++) { const a = frame * 0.15 + k * 2.1; g.fillStyle = '#ffd54a'; g.fillRect(e.x + e.w / 2 + Math.cos(a) * 12 - 1.5, e.y - 18 + Math.sin(a) * 4, 3, 3); }
+  }
+  if (e.hb && e.st === 'strike') { g.fillStyle = '#ff5a5a44'; g.fillRect(e.hb.x, e.hb.y, e.hb.w, e.hb.h); }
+  drawEnemyBars(e);
+}
+function drawEnemyBars(e) {
+  const bar = (yOff, hgt, frac, col, pad) => {
+    g.fillStyle = '#000a'; g.fillRect(e.x - pad, e.y - yOff, e.w + pad * 2, hgt);
+    g.fillStyle = col; g.fillRect(e.x - pad, e.y - yOff, (e.w + pad * 2) * Math.max(0, Math.min(1, frac)), hgt);
+  };
+  if (guards(e)) { bar(14, 4, e.hp / e.max, '#c58bff', 6); bar(8, 3, e.gm / 100, '#9fd0ff', 6); }
+  else bar(6, 3, e.hp / e.max, e.type === 'H' ? '#cfd6e4' : '#ff9b4a', 2);
+}
+// Soldier with a rifle. Low shooters crouch.
+function drawFodder(e, c, walk) {
+  const low = e.aim === 'low';
+  const hip = low ? 17 : 15;
+  eLimb([-2, hip, -2 - walk * 3, low ? 21 : 19, -2 - walk * 5, 24], c.limb, 4);
+  eLimb([2, hip, 2 + walk * 3, low ? 21 : 19, 2 + walk * 5, 24], c.limb, 4);
+  g.fillStyle = c.dark; g.fillRect(-5, low ? 9 : 6, 10, 10);
+  g.fillStyle = c.body; g.fillRect(-5, low ? 9 : 6, 10, 6);
+  const hy = low ? 3 : 0;
+  g.fillStyle = c.dark; g.fillRect(-5, hy, 10, 7);
+  g.fillStyle = c.eye; g.fillRect(1, hy + 3, 4, 2);
+  const gy = low ? 14 : 9;   // rifle height shows where the shot will go
+  eLimb([1, gy, 8, gy], c.limb, 3);
+  g.fillStyle = '#2b2f36'; g.fillRect(6, gy - 2, 9, 3);
+}
+// Brawler (F) and kicker (K): guard up while walking, wind up, then a punch (F) or kick (K).
+function drawFighter(e, c, walk) {
+  const K = e.type === 'K', h = e.h, hip = h * 0.62, sh = h * 0.3;
+  const striking = e.st === 'strike', up = e.antiAir;
+  let backLeg = [-3, hip, -3 - walk * 3, hip + 7, -4 - walk * 6, h];
+  let frontLeg = [3, hip, 3 + walk * 3, hip + 7, 4 + walk * 6, h];
+  if (K && striking) frontLeg = up ? [3, hip, 9, hip - 10, 12, hip - 22] : [3, hip, 14, hip - 1, 26, hip - 2];
+  if (e.st === 'hop') { backLeg = [-3, hip, -7, hip + 5, -3, h - 4]; frontLeg = [3, hip, 8, hip + 3, 5, h - 6]; }
+  eLimb(backLeg, c.limb, K ? 5 : 6); eLimb(frontLeg, c.limb, K ? 5 : 6);
+  if (K && striking) { g.fillStyle = c.dark; g.fillRect(frontLeg[4] - 3, frontLeg[5] - 3, 7, 6); }
+  eLimb([-5, sh + 2, -8, sh + 10, -6, sh + 18], c.limb, 5);   // back arm
+  g.fillStyle = c.dark; g.fillRect(K ? -7 : -9, sh - 2, K ? 14 : 18, hip - sh + 4);
+  g.fillStyle = c.body; g.fillRect(K ? -7 : -9, sh - 2, K ? 14 : 18, (hip - sh) * 0.55);
+  g.fillStyle = c.dark; g.fillRect(-6, 0, 12, sh - 1);
+  g.fillStyle = c.eye; g.fillRect(2, sh * 0.35, 4, 2);
+  if (K) { g.fillStyle = c.body; g.fillRect(-7, sh * 0.2, 14, 2); }   // headband
+  let arm;
+  if (e.st === 'walk') arm = [5, sh + 1, 11, sh - 3, 12, sh - 10];
+  else if (e.st === 'windup') arm = [5, sh + 1, -3, sh + 4, -6, sh];                                         // cocked back
+  else if (striking && !K) arm = up ? [5, sh + 1, 9, sh - 8, 10, sh - 20] : [5, sh + 1, 16, sh + 1, 24, sh + 2];
+  else arm = [5, sh + 1, 9, sh + 8, 8, sh + 15];
+  eLimb(arm, c.limb, 6);
+  g.fillStyle = c.dark; g.fillRect(arm[4] - 3, arm[5] - 3, 6, 6);
+  if (e.st === 'walk') { g.fillStyle = '#9fd0ff'; g.fillRect(14, sh - 12, 3, 18); }   // raised guard
+}
+// Armoured heavy: big shoulders, slow stomp, raises both arms and slams the ground.
+function drawHeavy(e, c, walk) {
+  const h = e.h, hip = 30;
+  eLimb([-6, hip, -6 - walk * 2, 37, -7 - walk * 3, h], c.limb, 8);
+  eLimb([6, hip, 6 + walk * 2, 37, 7 + walk * 3, h], c.limb, 8);
+  g.fillStyle = c.dark; g.fillRect(-11, 14, 22, 18);
+  g.fillStyle = c.body; g.fillRect(-15, 10, 30, 9);              // shoulders
+  g.fillStyle = c.dark; g.fillRect(-7, 2, 14, 10);
+  g.fillStyle = c.eye; g.fillRect(-4, 6, 10, 2);                 // visor
+  const raised = e.st === 'windup', slam = e.st === 'strike';
+  for (const sx of [-13, 13]) {
+    const arm = raised ? [sx, 14, sx * 0.8, 2, sx * 0.6, -10] : slam ? [sx, 14, sx * 1.1, 28, sx * 1.1, 42] : [sx, 14, sx * 1.05, 24, sx, 32];
+    eLimb(arm, c.limb, 8);
+    g.fillStyle = c.body; g.fillRect(arm[4] - 5, arm[5] - 4, 10, 8);   // fists
+  }
+}
+// Hover drone: armoured disc, spinning rotor, glowing eye that flashes before it fires.
+function drawDrone(e, c) {
+  const spin = Math.abs(Math.sin(frame * 0.6));
+  g.fillStyle = '#9aa6b8'; g.fillRect(-12 * spin - 2, -3, 24 * spin + 4, 2);   // rotor
+  g.fillStyle = '#9aa6b8'; g.fillRect(-1, -2, 2, 3);
+  g.fillStyle = c.dark; g.beginPath(); g.ellipse(0, 7, 11, 6, 0, 0, 6.28); g.fill();
+  g.fillStyle = c.body; g.beginPath(); g.ellipse(0, 5, 10, 3.5, 0, 0, 6.28); g.fill();
+  g.fillStyle = e.cd < 25 && (frame >> 2) % 2 ? '#ffffff' : c.eye;
+  g.beginPath(); g.arc(6, 8, 2.5, 0, 6.28); g.fill();
+}
+function drawHUD() {
+  g.fillStyle = '#0b0e1455'; g.fillRect(10, 10, 300, 50);
+  g.font = '500 13px "Chakra Petch",sans-serif';
+  g.fillStyle = '#cfd6e4'; g.fillText('HP', 20, 30);
+  g.fillStyle = '#000'; g.fillRect(44, 20, 150, 12);
+  g.fillStyle = pl.hp > 40 ? '#4dd68a' : '#ff5a5a'; g.fillRect(44, 20, 150 * pl.hp / 100, 12);
+  g.fillStyle = '#7fe3ff'; g.fillText('Shot (LB): ' + SHOTS[pl.sw], 20, 50);
+  g.fillStyle = '#c58bff'; g.fillText('Melee (RB): ' + MELEE[pl.mw].n, 160, 50);
+}
+function drawMenu() {
+  const list = menu.kind === 'shot' ? SHOTS : MELEE.map(m => m.n), cur = menu.kind === 'shot' ? pl.sw : pl.mw;
+  g.fillStyle = '#000000aa'; g.fillRect(0, 0, VW, VH);
+  g.fillStyle = '#1c2027'; g.fillRect(VW / 2 - 150, 150, 300, 60 + list.length * 36);
+  g.textAlign = 'center';
+  g.font = '700 18px "Chakra Petch",sans-serif'; g.fillStyle = '#fff';
+  g.fillText((menu.kind === 'shot' ? 'Shot' : 'Melee') + ' weapons (paused)', VW / 2, 182);
+  g.font = '500 16px "Chakra Petch",sans-serif';
+  list.forEach((n, i) => { g.fillStyle = i === cur ? '#ff7a1a' : '#cfd6e4'; g.fillText((i === cur ? '> ' : '') + n, VW / 2, 222 + i * 36); });
+  g.font = '500 13px "Chakra Petch",sans-serif'; g.fillStyle = '#8f9bb4';
+  g.fillText('Up/Down to choose, release to confirm', VW / 2, 222 + list.length * 36);
+  g.textAlign = 'left';
+}
+
+// ---------- main loop (fixed 60 updates per second) ----------
+let last = performance.now(), acc = 0;
+function loop(now) {
+  acc += Math.min(100, now - last); last = now;
+  let n = 0;
+  while (acc >= 1000 / 60 && n < 5) { update(); acc -= 1000 / 60; n++; }
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+cv.addEventListener('pointerdown', () => cv.focus());
+
+// ---------- tuning board ----------
+const SLIDERS = [
+  ['runSpeed', 'Run speed', 1, 5, 0.1], ['jumpPower', 'Jump power', 5, 12, 0.1],
+  ['gravity', 'Gravity', 0.2, 0.8, 0.01], ['maxFall', 'Max fall speed', 4, 12, 0.5],
+  ['dashSpeed', 'Dash speed', 3, 9, 0.1], ['dashFrames', 'Dash length (frames)', 8, 40, 1],
+  ['climbSpeed', 'Climb speed', 0.5, 4, 0.1], ['wallSlide', 'Wall slide speed', 0.5, 4, 0.1],
+  ['kickPush', 'Wall kick push', 1, 6, 0.1], ['tackle', 'Shoulder tackle knockback', 3, 12, 0.5], ['hitPause', 'Hit pause on melee hits (frames)', 0, 6, 1], ['motionWindow', 'Melee motion window (frames)', 6, 30, 1],
+  ['tapHoldMs', 'LB/RB tap or hold (ms)', 120, 400, 10], ['grappleLen', 'Grapple range', 120, 360, 10],
+];
+const TOGGLES = ['doubleJump', 'tapDash', 'airDash', 'climb', 'grapple', 'grappleAny', 'hitboxes'];
+const sliderBox = document.getElementById('sliders'), out = document.getElementById('cfgOut');
+sliderBox.innerHTML = SLIDERS.map(([k, label, min, max, step]) =>
+  `<div class="sl"><label for="s_${k}">${label}</label><input type="range" id="s_${k}" min="${min}" max="${max}" step="${step}"><output id="o_${k}"></output></div>`).join('');
+const showSettings = () => { out.value = JSON.stringify(cfg, null, 1); };
+function syncUI() {
+  for (const [k] of SLIDERS) { document.getElementById('s_' + k).value = cfg[k]; document.getElementById('o_' + k).textContent = cfg[k]; }
+  for (const k of TOGGLES) document.getElementById('t_' + k).checked = cfg[k];
+  for (const r of document.querySelectorAll('input[name=tier]')) r.checked = +r.value === cfg.tier;
+  showSettings();
+}
+for (const [k] of SLIDERS) document.getElementById('s_' + k).addEventListener('input', e => {
+  cfg[k] = parseFloat(e.target.value);
+  document.getElementById('o_' + k).textContent = cfg[k];
+  showSettings(); save();
+});
+for (const k of TOGGLES) document.getElementById('t_' + k).addEventListener('change', e => { cfg[k] = e.target.checked; showSettings(); save(); });
+for (const r of document.querySelectorAll('input[name=tier]')) r.addEventListener('change', e => { cfg.tier = +e.target.value; showSettings(); save(); });
+const backToGame = e => { e.currentTarget.blur(); cv.focus(); };
+document.getElementById('bReset').addEventListener('click', e => { resetRoom(); backToGame(e); });
+document.getElementById('bDefaults').addEventListener('click', e => { cfg = Object.assign({}, DEF); syncUI(); save(); backToGame(e); });
+document.getElementById('bCopy').addEventListener('click', async e => {
+  const b = e.currentTarget;
+  try { await navigator.clipboard.writeText(out.value); b.textContent = 'Copied'; }
+  catch (err) { out.focus(); out.select(); b.textContent = 'Selected: press Ctrl+C'; }
+  setTimeout(() => { b.textContent = 'Copy settings'; }, 1800);
+});
+syncUI();
+}
+</script>
+</body></html>
