@@ -1,0 +1,75 @@
+import { T, VW, VH } from '../config/constants.js';
+import { SOLID, PLATFORM } from '../world/level.js';
+
+// Night city backdrop with parallax, built once per level width (same seed as the prototype).
+const cityCache = new Map();
+function city(width) {
+  if (cityCache.has(width)) return cityCache.get(width);
+  const out = [];
+  let x = 0, seed = 7;
+  const rnd = () => ((seed = seed * 16807 % 2147483647) / 2147483647);
+  while (x < width) { const w = 40 + rnd() * 70, h = 80 + rnd() * 220; out.push([x, w, h, rnd()]); x += w + 6; }
+  cityCache.set(width, out);
+  return out;
+}
+
+export function drawBackground(g, G) {
+  const bg = g.createLinearGradient(0, 0, 0, VH);
+  bg.addColorStop(0, '#141b2b'); bg.addColorStop(1, '#0c1018');
+  g.fillStyle = bg; g.fillRect(0, 0, VW, VH);
+  for (const [x, w, h, r] of city(G.level.pixelWidth)) {
+    const sx = x - G.camX * 0.35;
+    if (sx + w < 0 || sx > VW) continue;
+    g.fillStyle = '#1a2338'; g.fillRect(sx, VH - h - 60, w, h + 60);
+    if (r < 0.45) continue;
+    g.fillStyle = '#2a3654';
+    for (let wy = VH - h - 50; wy < VH - 80; wy += 18)
+      for (let wx = sx + 6; wx < sx + w - 8; wx += 14)
+        if (((wx * 7 + wy) | 0) % 5 === 0) g.fillRect(wx, wy, 5, 7);
+  }
+}
+
+// Tiles, signs and grapple points, in world space.
+export function drawLevel(g, G) {
+  const L = G.level;
+  const c0 = Math.floor(G.camX / T), c1 = c0 + VW / T + 1;
+  for (let r = 0; r < L.height; r++) for (let c = c0; c <= c1; c++) {
+    const t = L.tile(c, r);
+    if (c < 0 || c >= L.width) continue;
+    if (t === SOLID) {
+      g.fillStyle = '#283041'; g.fillRect(c * T, r * T, T, T);
+      if (L.tile(c, r - 1) !== SOLID) { g.fillStyle = '#46536d'; g.fillRect(c * T, r * T, T, 3); }
+    } else if (t === PLATFORM) {
+      g.fillStyle = '#8a94a8'; g.fillRect(c * T, r * T, T, 4);
+      g.fillStyle = '#5b6478'; g.fillRect(c * T, r * T + 4, T, 2);
+    }
+  }
+  g.font = '500 13px "Chakra Petch",sans-serif'; g.fillStyle = '#8f9bb4';
+  for (const [x, y, t] of L.signs) g.fillText(t, x, y);
+  for (const [x, y] of L.hooks) drawHookPoint(g, x, y);
+}
+
+export function drawHookPoint(g, x, y) {
+  g.strokeStyle = '#7fe3ff'; g.lineWidth = 2;
+  g.beginPath(); g.arc(x, y, 7, 0, 6.28); g.stroke();
+  g.fillStyle = '#1d3b4a'; g.beginPath(); g.arc(x, y, 4, 0, 6.28); g.fill();
+}
+
+// Sparks and pop-up words.
+export function drawEffects(g, G) {
+  for (const p of G.fx.parts) { g.globalAlpha = Math.min(1, p.life / 12); g.fillStyle = p.col; g.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }
+  g.globalAlpha = 1;
+  g.textAlign = 'center'; g.font = '700 14px "Chakra Petch",sans-serif';
+  for (const p of G.fx.pops) {
+    g.globalAlpha = Math.min(1, p.life / 20);
+    g.fillStyle = '#000'; g.fillText(p.txt, p.x + 1, p.y + 1);
+    g.fillStyle = p.col; g.fillText(p.txt, p.x, p.y);
+  }
+  g.globalAlpha = 1; g.textAlign = 'left';
+}
+
+export function drawHitboxes(g, G) {
+  const pl = G.player;
+  g.lineWidth = 1;
+  g.strokeStyle = '#4dff88'; g.strokeRect(pl.x + 0.5, pl.y + 0.5, pl.w, pl.h);
+}

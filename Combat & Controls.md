@@ -72,7 +72,7 @@ Movement follows Mega Man X precision: no input buffering and no auto-help. Each
 | Jump | Jump power 8.2, gravity 0.42, max fall speed 7.5. Let go of A early for a short hop. You can still jump for 6 frames after running off a ledge. |
 | Double jump | A again in the air (90% of a full jump). Comes back on landing, a wall kick, a ceiling hang or leaving the grapple. |
 | Dash | B on the ground. Speed 5.2, lasts while B is held, up to 22 frames. Let go to stop. Starts only on the frame you press (no buffer, no early cut). Can't dash while crouched (Down + B is the slide). |
-| Dash jump | Jump out of a dash, or run off a ledge mid-dash, and you keep dash speed in the air. Holding B as you jump does the same. |
+| Dash jump | Jump out of a dash, or run off a ledge mid-dash, and you keep dash speed in the air. Holding B as you jump does the same. **Known issue in the test room:** pressing Jump during a ground dash actually leaves at run speed (see Project Plan, known issues). |
 | Air dash | B in the air, aimed in 8 directions by the held direction (no direction = forward). Same speed and length as the ground dash in every direction. One per air time. An upward air dash keeps 40% of its speed when it ends; the others stop dead. |
 | Double-tap dash | Double-tap left or right (within 15 frames) to dash that way; holding the second tap keeps it going. Double-tap Up to dash straight up, also from standing. Double-tap Down in the air to dash straight down. |
 | Wall slide | Hold toward a wall while falling: slide speed 1.6. Sliding gives back the air dash and the air special. |

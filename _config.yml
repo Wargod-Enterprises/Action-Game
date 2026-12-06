@@ -1,7 +1,12 @@
-# Keep the design docs in the repo but off the GitHub Pages site.
+# The site shows the landing page and the playable rebuild (test-room.html, src/, levels/).
+# Keep the design docs, the original prototype and the tests in the repo but off the site.
 exclude:
   - README.md
+  - HANDOFF.md
   - Design Doc.md
   - Brainstorm History.md
   - Combat & Controls.md
+  - Project Plan.md
   - prototype
+  - tests
+  - package.json

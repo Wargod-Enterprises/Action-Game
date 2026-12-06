@@ -1,0 +1,106 @@
+# Action Game: Project Plan
+
+**Last updated:** 12/06/2026 · **Engine:** browser JavaScript (decided 12/06/2026)
+
+The test room (`prototype/test-room.html`) is rebuilt as a real project: small files by topic, the test room's tuning as the defaults, and automated tests that prove the feel carried over exactly. The prototype stays unchanged as the reference.
+
+---
+
+## Decisions
+- **Browser JavaScript, no build step.** The files run as they are on GitHub Pages. Playing locally needs a small local server (the old prototype still opens by double-clicking).
+- **The new test room is public** on the Pages site as `test-room.html`, even while it's a partial build. The design docs, the prototype and the tests stay off the site.
+- **Same feel, checked by a machine.** A parity test plays the same button presses through the prototype and the new build and checks the hero matches every frame.
+- **Every number has a name.** Tuning, move data, enemy stats and energy levels live in `src/config/`, with the prototype's exact values.
+- **Saved tuning carries over:** the new build reads the same browser storage as the prototype.
+- **Levels are files** in `levels/`, one JSON file per level, written by the level editor.
+
+---
+
+## Structure
+
+```
+Action-Game/
+  index.html                 Pages landing page
+  test-room.html             New test room (public). ?level=name loads levels/name.json
+  editor.html                Level editor (step 2)
+  levels/test-room.json      The test room layout as a level file
+  prototype/test-room.html   Original, unchanged reference (not on the site)
+  src/
+    main.js                  Starts the game in the page: screen, loop, input
+    game.js                  One game: hero, level, effects, update order, camera
+    core/      loop.js (fixed 60 updates per second), rng.js (repeatable random), math.js
+    config/    tuning.js (tuning board defaults), constants.js (fixed values),
+               tiers.js (energy levels), settings.js (browser storage)
+               later: moves.js, shots.js, enemies.js
+    input/     devices.js (keyboard + controller), input.js (presses, double-taps, motion history)
+    world/     level.js (reads level files), collision.js (pixel-by-pixel moves, platforms)
+    player/    player.js (hero and helpers), movement.js (run, jump, dash, slide, crawl),
+               walls.js (climb, ceiling hang)
+               later: attack, special, grab, hurt
+    effects/   particles.js (sparks, pop-up words)
+    render/    renderer.js, background.js, level.js, hero.js (cyborg ninja), energy.js
+               (energy balls, crackle, shield), effects.js, hud.js
+               later: sword.js, enemies.js, menu.js, hitboxes.js
+    editor/    (step 2) editor.js, palette.js, tools.js, properties.js, files.js
+    later:     grapple/, combat/, enemies/
+  dev/         tuning-board.js (step 6)
+  tests/       harness.js, prototype.js (runs the old test room in Node),
+               movement, level and parity tests; later grapple, combat, enemies, editor,
+               a random-input stress run, and Playwright screenshots
+  package.json Only for running tests
+```
+
+---
+
+## Level files
+
+One JSON file per level, readable in a diff:
+
+- `name`, `width`, `height` (in 16 px tiles).
+- `tiles`: one text row per tile row. `.` empty, `#` solid, `=` one-way platform.
+- `start`: the tile the hero starts in (feet on the bottom of that tile).
+- `objects`: a list, each with a `type`, a tile position and its own settings:
+  - `hook`: a grapple point, placed on a grid corner.
+  - `soldier` (`aim`: `high` or `low`), `drone`, `heavy`, `fighter`, `kicker`: ground enemies stand on the bottom of their tile; drones hover from the top of theirs.
+  - `sign`: a text label (`text`).
+
+---
+
+## Level editor (Mega Man Maker style)
+
+A page for building levels by clicking, and testing them instantly.
+
+- **Palette:** tiles (solid, one-way platform, eraser), enemies (soldier high, soldier low, drone, heavy, fighter, kicker), grapple point, start point, sign.
+- **Placing:** click to place on the grid, drag to paint tiles, right-click to erase. Scroll the level with the arrow keys, the mouse wheel or by dragging the view. Undo and redo.
+- **Edit and play with one button:** Tab (or the controller's View button) switches between editing and playing at any spot. Going to play drops the hero in at the editor cursor, with every enemy back at its placed spot. Going back to edit keeps the view where the hero was.
+- **Per-object settings:** select an object to open its settings: a soldier's aim, a sign's text, and so on. The level itself has a name and a size (add or remove rows and columns).
+- **Saving as files in the repo:**
+  - Save writes `levels/<name>.json`. In Chrome or Edge you pick the repo's `levels` folder once and Save writes straight into it. Other browsers download the file instead.
+  - From the public site, files reach the repo by uploading them on GitHub (Add file, Upload files, into `levels/`) or by sending them to Claude.
+  - Open loads any level file. The current work is also kept in the browser automatically, so a closed tab loses nothing.
+- Enemies and grapple points can be placed from the start; they act once their build steps are done.
+
+---
+
+## Build order
+
+Each step is tested before the next starts.
+
+1. **Core, input, collision, level files, movement and the hero's look.** Run, jump, double jump, dash, dash jump, air dash, double-tap dashes, wall slide and kick, climb, ceiling hang, crouch, slide, crawl, drop through. The cyborg ninja with all movement poses. The test room loaded from `levels/test-room.json`. Parity tests against the prototype.
+2. **Level editor** as described above.
+3. **Grapple.**
+4. **Combat:** block, shooting, melee, sword, grabs, specials, hit pause, energy levels, HUD weapon names and the weapon menu.
+5. **Enemies.**
+6. **Tuning board,** then screenshots compared against the prototype.
+
+Then: levels with spaced-out encounters, ability unlocks and progression.
+
+---
+
+## Status
+- [x] Docs match the test room (merged 12/06/2026).
+- [x] Step 1 (12/06/2026): movement, level files and the hero's look. The test room loads from `levels/test-room.json`. Parity tests show the hero matches the prototype on every frame across 10 spots in the room (random button runs and scripted moves).
+- [ ] Step 2: level editor.
+
+## Known issues kept from the prototype
+- **Dash jump from a ground dash:** pressing Jump during a dash leaves the ground at run speed (2.6), not dash speed (5.2). The hero is still on the ground on the frame after the jump, and that clears the dash jump. Running off a ledge mid-dash, or holding B and pressing Jump from standing, does keep dash speed. Kept for now so the rebuild matches the prototype; waiting on David's call.

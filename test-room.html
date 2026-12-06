@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Action Game Test Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e6e8ec,#121418);--panel:light-dark(#ffffff,#1c2027);--ink:light-dark(#15171c,#e8ebf1);--mute:light-dark(#596070,#99a1b1);--line:light-dark(#d3d7de,#2c323d);--acc:#ff7a1a;--blue:#2f7dff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Chakra Petch",Inter,sans-serif;font-weight:700;margin:0;line-height:1.1}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:18px max(3vw,14px) 10px}
+.top h1{font-size:clamp(22px,3vw,32px)}.top p{margin:0;color:var(--mute)}
+.stage{padding:0 max(3vw,14px)}
+.housing{background:#0b0d11;border-radius:14px;padding:10px;border:1px solid #2a303b;max-width:1240px;margin:0 auto}
+#game{display:block;width:100%;height:auto;aspect-ratio:960/544;border-radius:6px;image-rendering:pixelated;outline:none;background:#0f1520}
+#game:focus-visible{box-shadow:0 0 0 3px var(--acc)}
+.status{display:flex;flex-wrap:wrap;gap:6px 16px;color:#9aa3b5;font:500 13px "Chakra Petch",sans-serif;padding:8px 4px 2px}
+.status .err{color:#ff8a8a}
+.board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;padding:18px max(3vw,14px) 40px;max-width:1300px;margin:0 auto}
+@media(max-width:820px){.board{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h2{font-size:19px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px "Chakra Petch",sans-serif;color:var(--mute)}
+kbd{font:500 12px "Chakra Petch",sans-serif;background:light-dark(#eef0f4,#262b34);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.pad{font:700 13px "Chakra Petch",sans-serif;color:var(--blue);white-space:nowrap}
+.note{color:var(--mute);font-size:13px;margin:10px 0 0}
+.steps{margin:0;padding-left:20px}.steps li{margin:4px 0}.steps .done{color:var(--ink)}.steps li:not(.done){color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<header class="top"><h1>Movement test room</h1><p>Click the game, then play with a controller or the keyboard. This is the rebuild in progress: movement only so far.</p></header>
+<section class="stage"><div class="housing">
+<canvas id="game" width="960" height="544" tabindex="0" aria-label="Playable test room"></canvas>
+<div class="status"><span id="padStatus">No controller detected: press any button on it, or use the keyboard</span></div>
+</div></section>
+
+<section class="board">
+<div class="card">
+<h2>Controls (working now)</h2>
+<table>
+<thead><tr><th>Controller</th><th>Keyboard</th><th>Does</th></tr></thead>
+<tbody>
+<tr><td class="pad">D-pad / stick</td><td><kbd>Arrows</kbd></td><td>Move. Down crouches.</td></tr>
+<tr><td class="pad">A</td><td><kbd>Z</kbd></td><td>Jump. Again in the air: double jump. On a wall: wall kick.</td></tr>
+<tr><td class="pad">B</td><td><kbd>C</kbd></td><td>Dash. Hold a direction in the air to air dash that way.</td></tr>
+</tbody></table>
+<h2 style="margin-top:16px">Moves</h2>
+<table>
+<thead><tr><th>Input</th><th>Does</th></tr></thead>
+<tbody>
+<tr><td>Double-tap a direction</td><td>Dash that way (Up dashes straight up; Down in the air dashes straight down)</td></tr>
+<tr><td>Down + B</td><td>Slide, then crawl in low spaces</td></tr>
+<tr><td>Down + A</td><td>Drop through a platform</td></tr>
+<tr><td>Up + toward a wall</td><td>Climb</td></tr>
+<tr><td>Up under a ceiling</td><td>Hang and move along it</td></tr>
+</tbody></table>
+</div>
+
+<div class="card">
+<h2>Rebuild progress</h2>
+<ol class="steps">
+<li class="done">Movement, level files and the hero's look</li>
+<li>Level editor</li>
+<li>Grapple</li>
+<li>Combat: block, shooting, melee, sword, grabs, specials, hit pause, energy levels</li>
+<li>Enemies</li>
+<li>Tuning board</li>
+</ol>
+<p class="note">The enemies, grapple points and signs in the room are placed already; they come to life in later steps. Movement matches the original test room exactly, checked frame by frame by automated tests. Tuning saved in the original test room in this browser is used here too.</p>
+</div>
+</section>
+
+<script type="module">
+import { start } from './src/main.js';
+const status = document.getElementById('padStatus');
+start({
+  canvas: document.getElementById('game'),
+  padStatus: status,
+  onError: msg => { status.textContent = msg; status.className = 'err'; },
+});
+</script>
+</body></html>

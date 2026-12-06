@@ -1,0 +1,15 @@
+import { drawBackground, drawLevel, drawEffects, drawHitboxes } from './world.js';
+import { drawHero } from './hero.js';
+import { drawHUD } from './hud.js';
+
+// Draws one picture of the game. Reads the game state, never changes it.
+export function draw(g, G) {
+  drawBackground(g, G);
+  g.save(); g.translate(-Math.round(G.camX), 0);
+  drawLevel(g, G);
+  drawHero(g, G);
+  drawEffects(g, G);
+  if (G.cfg.hitboxes) drawHitboxes(g, G);
+  g.restore();
+  drawHUD(g, G);
+}
