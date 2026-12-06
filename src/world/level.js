@@ -1,4 +1,4 @@
-import { T } from '../config/constants.js';
+import { T, SCREEN_COLS, SCREEN_ROWS } from '../config/constants.js';
 import { ENEMIES } from '../config/enemies.js';
 
 // Tile codes in memory, and their characters in level files.
@@ -17,6 +17,12 @@ export class Level {
     this.map = new Uint8Array(width * height);
     this.start = { x: 2, y: height - 2 };
     this.objects = [];
+    // Screens, Mega Man Maker style. null = every screen on and connected every way (the
+    // camera roams the whole level). Otherwise a list of the screens that are on:
+    // { x, y } in screens, plus right: false (not connected to the screen on its right;
+    // side by side is connected by default) and down: true (connected to the screen below;
+    // above and below is not connected by default).
+    this.screens = null;
   }
 
   static fromJSON(data) {
@@ -34,6 +40,7 @@ export class Level {
     });
     if (data.start) lv.start = { x: data.start.x, y: data.start.y };
     lv.objects = (data.objects || []).map(o => Object.assign({}, o));
+    lv.screens = Array.isArray(data.screens) ? data.screens.map(sc => Object.assign({}, sc)) : null;
     return lv;
   }
 
@@ -44,7 +51,9 @@ export class Level {
       for (let c = 0; c < this.width; c++) row += TILE_TO_CHAR[this.map[r * this.width + c]];
       tiles.push(row);
     }
-    return { format: 1, name: this.name, width: this.width, height: this.height, start: this.start, tiles, objects: this.objects };
+    const out = { format: 1, name: this.name, width: this.width, height: this.height, start: this.start, tiles, objects: this.objects };
+    if (this.screens) out.screens = this.screens;
+    return out;
   }
 
   // The file layout: one line per tile row and per object, so changes read well in a diff.
@@ -54,7 +63,8 @@ export class Level {
       `  "format": ${j.format},\n  "name": ${JSON.stringify(j.name)},\n  "width": ${j.width},\n  "height": ${j.height},\n` +
       `  "start": ${JSON.stringify(j.start)},\n` +
       `  "tiles": [\n${j.tiles.map(r => '    ' + JSON.stringify(r)).join(',\n')}\n  ],\n` +
-      `  "objects": [\n${j.objects.map(o => '    ' + JSON.stringify(o)).join(',\n')}\n  ]\n}\n`;
+      `  "objects": [\n${j.objects.map(o => '    ' + JSON.stringify(o)).join(',\n')}\n  ]` +
+      (j.screens ? `,\n  "screens": [\n${j.screens.map(o => '    ' + JSON.stringify(o)).join(',\n')}\n  ]` : '') + '\n}\n';
   }
 
   // Outside the level counts as solid.
@@ -80,6 +90,34 @@ export class Level {
     const k = ENEMIES[o.type];
     return { x: o.x * T, y: k.fly ? o.y * T : (o.y + 1) * T - k.h, w: k.w, h: k.h };
   }
+  // ---- screens ----
+  get screenCols() { return Math.ceil(this.width / SCREEN_COLS); }
+  get screenRows() { return Math.ceil(this.height / SCREEN_ROWS); }
+  screenAt(sx, sy) {
+    if (sx < 0 || sy < 0 || sx >= this.screenCols || sy >= this.screenRows) return null;
+    if (!this.screens) return { x: sx, y: sy, all: true };
+    return this.screens.find(sc => sc.x === sx && sc.y === sy) || null;
+  }
+  isScreenOn(sx, sy) { return !!this.screenAt(sx, sy); }
+  // Connected to the neighbour on the right / below (both must be on).
+  connectedRight(sx, sy) {
+    const a = this.screenAt(sx, sy);
+    return !!a && this.isScreenOn(sx + 1, sy) && (a.all || a.right !== false);
+  }
+  connectedDown(sx, sy) {
+    const a = this.screenAt(sx, sy);
+    return !!a && this.isScreenOn(sx, sy + 1) && (a.all || a.down === true);
+  }
+  // Whether two edge-sharing screens are connected.
+  connected(a, b) {
+    if (a.y === b.y && Math.abs(a.x - b.x) === 1) return this.connectedRight(Math.min(a.x, b.x), a.y);
+    if (a.x === b.x && Math.abs(a.y - b.y) === 1) return this.connectedDown(a.x, Math.min(a.y, b.y));
+    return false;
+  }
+  // Pixel box of a screen.
+  screenBox(sx, sy) { return { x: sx * SCREEN_COLS * T, y: sy * SCREEN_ROWS * T, w: SCREEN_COLS * T, h: SCREEN_ROWS * T }; }
+  screenOfPixel(px, py) { return { x: Math.floor(px / (SCREEN_COLS * T)), y: Math.floor(py / (SCREEN_ROWS * T)) }; }
+
   // The hero starts with its feet on the bottom of the start tile.
   startPosition(heroH) { return { x: this.start.x * T, y: (this.start.y + 1) * T - heroH }; }
 }

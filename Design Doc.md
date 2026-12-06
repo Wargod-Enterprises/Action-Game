@@ -91,6 +91,7 @@ Enemy *type* (ground or air) doesn't change the rules, because the buster alread
 
 ## Exploration (metroidvania)
 - A connected map with backtracking
+- **Camera like Mega Man Maker (12/06/2026):** levels are built from screens. Connected screens scroll smoothly; crossing into an unconnected screen plays a Mega Man style screen transition. See [Project Plan](Project%20Plan.md).
 - Hidden items and secret rooms
 - Areas gated by movement upgrades (wall jump, dash and so on) and NPC rewards
 

@@ -53,6 +53,7 @@ export function drawEditor(g, ed) {
     for (let r = r0; r <= r1; r++) { g.strokeStyle = r % 10 === 0 ? '#ffffff38' : '#ffffff1c'; g.beginPath(); g.moveTo(c0 * T, r * T + 0.5); g.lineTo(c1 * T, r * T + 0.5); g.stroke(); }
   }
 
+  drawScreens(g, ed);
   for (const o of L.enemies) drawEnemyBody(g, enemyLook(L, o), ed.frame);
   const sp = L.startPosition(STAND_H);
   g.globalAlpha = 0.85; drawHero(g, ghostHero(sp.x, sp.y, ed.frame, ed.cfg)); g.globalAlpha = 1;
@@ -71,6 +72,36 @@ export function drawEditor(g, ed) {
   g.restore();
 }
 
+// Screens: borders, screens that are off shaded, and each edge between two screens that are
+// on marked as connected (dashed cyan: the camera scrolls across) or not (solid orange:
+// a screen transition).
+function drawScreens(g, ed) {
+  const L = ed.model.level, showAll = ed.tool && ed.tool.kind === 'screen';
+  const x0 = Math.max(0, Math.floor(ed.camX / VW)), x1 = Math.min(L.screenCols - 1, Math.floor((ed.camX + VW) / VW));
+  const y0 = Math.max(0, Math.floor(ed.camY / VH)), y1 = Math.min(L.screenRows - 1, Math.floor((ed.camY + VH) / VH));
+  for (let sy = y0; sy <= y1; sy++) for (let sx = x0; sx <= x1; sx++) {
+    const b = L.screenBox(sx, sy), on = L.isScreenOn(sx, sy);
+    const w = Math.min(b.w, L.pixelWidth - b.x), h = Math.min(b.h, L.pixelHeight - b.y);
+    if (!on) {
+      g.fillStyle = '#05070bb0'; g.fillRect(b.x, b.y, w, h);
+      if (showAll) label(g, 'SCREEN OFF · CLICK TO SWITCH ON', b.x + w / 2, b.y + h / 2, '#9aa3b5');
+    }
+    g.strokeStyle = showAll ? '#ffb27a88' : '#ffb27a40'; g.lineWidth = 2; g.setLineDash([]);
+    g.strokeRect(b.x + 1, b.y + 1, w - 2, h - 2);
+    if (!on) continue;
+    if (sx + 1 < L.screenCols && L.isScreenOn(sx + 1, sy)) edgeMark(g, b.x + b.w, b.y, b.x + b.w, b.y + h, L.connectedRight(sx, sy), showAll);
+    if (sy + 1 < L.screenRows && L.isScreenOn(sx, sy + 1)) edgeMark(g, b.x, b.y + b.h, b.x + w, b.y + b.h, L.connectedDown(sx, sy), showAll);
+  }
+}
+function edgeMark(g, x0, y0, x1, y1, connected, big) {
+  g.lineWidth = connected ? 2 : 4;
+  g.strokeStyle = connected ? '#7fe3ff' : '#ff7a1a';
+  g.setLineDash(connected ? [10, 8] : []);
+  g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+  g.setLineDash([]);
+  if (big) label(g, connected ? 'CONNECTED' : 'TRANSITION', (x0 + x1) / 2, (y0 + y1) / 2 - 4, connected ? '#7fe3ff' : '#ff9a4a');
+}
+
 function label(g, text, x, y, col) {
   g.font = '700 11px "Chakra Petch",sans-serif'; g.textAlign = 'center';
   g.fillStyle = '#000'; g.fillText(text, x + 1, y + 1);
@@ -83,6 +114,19 @@ function drawPreview(g, ed) {
   if (!h || !tool) return;
   const c = Math.floor(h.x / T), r = Math.floor(h.y / T);
   const inside = c >= 0 && r >= 0 && c < L.width && r < L.height;
+  if (tool.kind === 'screen') {
+    const t = ed.model.screenTarget(h.x, h.y);
+    if (!t) return;
+    g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.setLineDash([]);
+    if (t.kind === 'edge') {
+      const a = L.screenBox(Math.min(t.a.x, t.b.x), Math.min(t.a.y, t.b.y));
+      g.beginPath();
+      if (t.a.y === t.b.y) { g.moveTo(a.x + a.w, a.y); g.lineTo(a.x + a.w, a.y + a.h); }
+      else { g.moveTo(a.x, a.y + a.h); g.lineTo(a.x + a.w, a.y + a.h); }
+      g.stroke();
+    } else { const b = L.screenBox(t.s.x, t.s.y); g.strokeRect(b.x + 3, b.y + 3, b.w - 6, b.h - 6); }
+    return;
+  }
   if (tool.kind === 'select') {
     const hit = ed.model.hitTest(h.x, h.y);
     if (hit === null) return;
@@ -134,6 +178,12 @@ export function drawToolIcon(g, tool, size, cfg) {
   } else if (tool.kind === 'sign') {
     g.font = `700 ${Math.round(size * 0.42)}px "Chakra Petch",sans-serif`; g.fillStyle = '#c9d2e3'; g.textAlign = 'center';
     g.fillText('Aa', size / 2, size * 0.64);
+  } else if (tool.kind === 'screen') {
+    const u = size / 44;
+    g.fillStyle = '#141b2b'; g.fillRect(4 * u, 10 * u, 17 * u, 24 * u); g.fillRect(23 * u, 10 * u, 17 * u, 24 * u);
+    g.strokeStyle = '#ffb27a'; g.lineWidth = 1.5; g.strokeRect(4 * u, 10 * u, 17 * u, 24 * u); g.strokeRect(23 * u, 10 * u, 17 * u, 24 * u);
+    g.strokeStyle = '#7fe3ff'; g.lineWidth = 2; g.setLineDash([3, 3]);
+    g.beginPath(); g.moveTo(22 * u, 8 * u); g.lineTo(22 * u, 36 * u); g.stroke(); g.setLineDash([]);
   } else if (tool.kind === 'select') {
     g.fillStyle = '#e8ebf1'; g.translate(size * 0.3, size * 0.2); g.scale(size / 40, size / 40);
     g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 24); g.lineTo(7, 18); g.lineTo(12, 28); g.lineTo(16, 26); g.lineTo(11, 16); g.lineTo(19, 16); g.closePath(); g.fill();

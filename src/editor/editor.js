@@ -2,6 +2,7 @@ import { T, VW, VH } from '../config/constants.js';
 import { ENEMIES } from '../config/enemies.js';
 import { loadSettings } from '../config/settings.js';
 import { createGame, update } from '../game.js';
+import { snapCamera } from '../world/screens.js';
 import { draw } from '../render/renderer.js';
 import { startLoop } from '../core/loop.js';
 import { listenKeyboard, firstGamepad, readDevices } from '../input/devices.js';
@@ -67,6 +68,13 @@ export async function startEditor(el) {
   function showHover() {
     if (S.mode === 'play') { el.status.textContent = 'Playing. Tab (or View on a controller) goes back to editing here.'; return; }
     const h = S.hover;
+    if (h && S.tool.kind === 'screen') {
+      const t = S.model.screenTarget(h.x, h.y);
+      el.status.textContent = !t ? S.tool.name : t.kind === 'edge'
+        ? `Edge between screens ${t.a.x},${t.a.y} and ${t.b.x},${t.b.y}: ${S.model.level.connected(t.a, t.b) ? 'connected' : 'transition'} (click to change)`
+        : `Screen ${t.s.x}, ${t.s.y}: ${S.model.level.isScreenOn(t.s.x, t.s.y) ? 'on' : 'off'} (click to switch)`;
+      return;
+    }
     el.status.textContent = h ? `Tile ${Math.floor(h.x / T)}, ${Math.floor(h.y / T)} · ${S.tool.name}` : S.tool.name;
   }
 
@@ -77,7 +85,7 @@ export async function startEditor(el) {
     const p = S.hover || { x: S.camX + VW / 2, y: S.camY + VH / 2 };
     S.game = createGame({ level: L, cfg, fxSeed: (Math.random() * 1e9) | 0 });
     Object.assign(S.game.player, S.model.playSpot(p.x, p.y));
-    S.game.camX = S.camX; S.game.camY = S.camY;
+    snapCamera(S.game);
     S.mode = 'play';
     el.modeBtn.textContent = 'Edit (Tab)';
     el.root.dataset.mode = 'play';
@@ -114,6 +122,9 @@ export async function startEditor(el) {
     S.hover = p;
     if (e.button === 1) { S.action = 'pan'; S.last = { cx: e.clientX, cy: e.clientY }; e.preventDefault(); return; }
     S.model.begin();
+    if (e.button === 2 && S.tool.kind === 'screen') {   // right-click: switch the screen off
+      const sc = S.model.screenOf(p.x, p.y); S.model.setScreen(sc.x, sc.y, false); S.model.end(); showHover(); return;
+    }
     if (e.button === 2) { S.action = 'erase'; S.model.eraseAt(p.x, p.y); S.last = p; S.selected = null; showProps(); return; }
     if (e.button !== 0) return;
     if (S.tool.kind === 'select') {
@@ -129,7 +140,7 @@ export async function startEditor(el) {
     if (placed !== null) S.selected = placed;
     else if (S.tool.kind === 'start') S.selected = 'start';
     S.model.end();
-    showProps();
+    showProps(); showHover();
     if (S.tool.kind === 'sign' && placed !== null) setTimeout(() => el.props.querySelector('input[data-key=text]')?.select(), 0);
   });
   el.canvas.addEventListener('pointermove', e => {

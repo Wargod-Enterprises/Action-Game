@@ -72,6 +72,7 @@ kbd{font:500 12px "Chakra Petch",sans-serif;background:var(--field);border:1px s
 <tr><td>Arrows, mouse wheel, middle-drag</td><td>Scroll the level (<kbd>Shift</kbd> + wheel scrolls up and down).</td></tr>
 <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd></td><td>Undo / redo.</td></tr>
 <tr><td>Select tool</td><td>Click an object to change its settings, drag it to move it. <kbd>Delete</kbd> removes it.</td></tr>
+<tr><td>Screens tool</td><td>The level is made of screens, each one view in size. Click inside a screen to switch it on or off (placing anything switches its screen on). Click the edge between two screens to choose how the camera crosses it: <b style="color:#2fa8c9">dashed cyan</b> scrolls straight across, <b style="color:#ff7a1a">solid orange</b> is a screen transition. Side by side screens start connected, above and below start as transitions. Screens that are off are walls, or a pit below.</td></tr>
 </table>
 <p class="note">Enemies and grapple points can be placed now; they come to life in later build steps. Enemies stand on the bottom of their tile; drones hover from the top of theirs. Grapple points sit on grid corners.</p>
 </div>
@@ -94,7 +95,7 @@ kbd{font:500 12px "Chakra Petch",sans-serif;background:var(--field);border:1px s
 <label><input type="checkbox" id="lvTop"> Add or remove rows at the top</label>
 </div>
 <div class="row"><button id="lvApply" type="button">Change size</button></div>
-<p class="note">Sizes are in 16-pixel tiles. The screen is 60 tiles wide and 34 tall.</p>
+<p class="note">Sizes are in 16-pixel tiles. One screen is 60 tiles wide and 34 tall. With screens, adding or removing on the left or top goes in whole screens.</p>
 </div>
 
 <div class="card">

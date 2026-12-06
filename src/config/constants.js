@@ -10,3 +10,7 @@ export const GRAPPLE_TAP = 14;       // RT released within this many frames of h
 export const COYOTE_FRAMES = 6;      // jump still allowed this long after leaving a ledge
 export const HISTORY_FRAMES = 40;    // direction history kept for motion inputs
 export const MAX_HP = 100;
+
+// Screens (Mega Man Maker style camera): a screen is exactly one view.
+export const SCREEN_COLS = VW / T, SCREEN_ROWS = VH / T;   // 60 x 34 tiles
+export const TRANSITION_FRAMES = 56;   // a screen transition slides the camera over this many frames

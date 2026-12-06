@@ -1,4 +1,4 @@
-import { T, STAND_H, PLAYER_W } from '../config/constants.js';
+import { T, STAND_H, PLAYER_W, SCREEN_COLS, SCREEN_ROWS, VW, VH } from '../config/constants.js';
 import { ENEMIES } from '../config/enemies.js';
 import { Level, EMPTY, SOLID, PLATFORM, ENEMY_TYPES } from '../world/level.js';
 import { solidBox } from '../world/collision.js';
@@ -9,6 +9,7 @@ import { solidBox } from '../world/collision.js';
 // Palette tools. kind: 'tile', 'enemy', 'hook', 'start', 'sign' or 'select'.
 export const TOOLS = [
   { id: 'select', name: 'Select and move', kind: 'select' },
+  { id: 'screens', name: 'Screens and connections', kind: 'screen' },
   { id: 'solid', name: 'Solid block', kind: 'tile', tile: SOLID },
   { id: 'platform', name: 'Drop-through platform', kind: 'tile', tile: PLATFORM },
   { id: 'eraser', name: 'Eraser', kind: 'tile', tile: EMPTY },
@@ -37,6 +38,7 @@ export function newLevel(width = 60, height = 34) {
   lv.name = 'New level';
   lv.fill(0, height - 4, width, 4, SOLID);
   lv.start = { x: 3, y: height - 5 };
+  lv.screens = [{ x: 0, y: 0 }];   // new levels start with one screen on
   return lv;
 }
 
@@ -55,7 +57,7 @@ export class EditorModel {
   snapshot() { return JSON.stringify(this.level.toJSON()); }
   restore(text) {
     const lv = Level.fromJSON(JSON.parse(text));
-    Object.assign(this.level, { name: lv.name, width: lv.width, height: lv.height, map: lv.map, start: lv.start, objects: lv.objects });
+    Object.assign(this.level, { name: lv.name, width: lv.width, height: lv.height, map: lv.map, start: lv.start, objects: lv.objects, screens: lv.screens });
   }
 
   // An edit (a click, or a whole drag) is one undo step: begin() before, end() after.
@@ -111,6 +113,9 @@ export class EditorModel {
   apply(tool, px, py) {
     const c = Math.floor(px / T), r = Math.floor(py / T);
     const L = this.level;
+    if (tool.kind === 'screen') return this.screenClick(px, py);
+    // Placing anything in a screen that is off switches it on (Mega Man Maker does the same).
+    if (tool.kind !== 'select' && !(tool.kind === 'tile' && tool.tile === EMPTY) && this.inside(c, r)) this.turnOnScreenAt(px, py);
     switch (tool.kind) {
       case 'tile':
         if (this.inside(c, r)) L.setTile(c, r, tool.tile);
@@ -157,6 +162,7 @@ export class EditorModel {
   // Moves an object (or the start point) so it sits at the point, snapped to the grid.
   moveTo(target, px, py) {
     const L = this.level;
+    if (this.inside(Math.floor(px / T), Math.floor(py / T))) this.turnOnScreenAt(px, py);
     const c = Math.floor(px / T), r = Math.floor(py / T);
     if (target === 'start') { if (this.inside(c, r)) L.start = { x: c, y: r }; return; }
     const o = L.objects[target];
@@ -175,6 +181,73 @@ export class EditorModel {
     this.edit(() => { o[key] = value; });
   }
 
+  // ---- screens ----
+  screenOf(px, py) { return this.level.screenOfPixel(px, py); }
+  validScreen(sx, sy) { return sx >= 0 && sy >= 0 && sx < this.level.screenCols && sy < this.level.screenRows; }
+  // Levels without a screen list have every screen on and connected every way. The first
+  // screen edit turns that into a list, keeping how it plays.
+  ensureScreenList() {
+    const L = this.level;
+    if (L.screens) return;
+    L.screens = [];
+    for (let y = 0; y < L.screenRows; y++) for (let x = 0; x < L.screenCols; x++) {
+      const sc = { x, y };
+      if (y + 1 < L.screenRows) sc.down = true;
+      L.screens.push(sc);
+    }
+  }
+  turnOnScreenAt(px, py) {
+    const { x, y } = this.screenOf(px, py);
+    if (!this.level.screens || !this.validScreen(x, y) || this.level.isScreenOn(x, y)) return false;
+    this.level.screens.push({ x, y });
+    return true;
+  }
+  setScreen(sx, sy, on) {
+    if (!this.validScreen(sx, sy)) return false;
+    this.ensureScreenList();
+    const L = this.level, has = L.isScreenOn(sx, sy);
+    if (on && !has) L.screens.push({ x: sx, y: sy });
+    if (!on && has) L.screens = L.screens.filter(sc => !(sc.x === sx && sc.y === sy));
+    return on !== has;
+  }
+  // Toggles the connection between two side-by-side or stacked screens (both must be on).
+  toggleConnection(a, b) {
+    const L = this.level;
+    if (!L.isScreenOn(a.x, a.y) || !L.isScreenOn(b.x, b.y)) return false;
+    this.ensureScreenList();
+    const first = a.x + a.y <= b.x + b.y ? a : b;
+    const sc = L.screenAt(first.x, first.y);
+    if (a.y === b.y) { if (sc.right === false) delete sc.right; else sc.right = false; }
+    else { if (sc.down) delete sc.down; else sc.down = true; }
+    return true;
+  }
+  // What the Screens tool points at: the edge between two screens that are on (within 48 px
+  // of it), or else the screen itself.
+  screenTarget(px, py) {
+    const s = this.screenOf(px, py);
+    if (!this.validScreen(s.x, s.y)) return null;
+    const L = this.level, lx = px - s.x * VW, ly = py - s.y * VH, EDGE = 48;
+    const near = [];
+    if (lx < EDGE) near.push([lx, { x: s.x - 1, y: s.y }]);
+    if (VW - lx < EDGE) near.push([VW - lx, { x: s.x + 1, y: s.y }]);
+    if (ly < EDGE) near.push([ly, { x: s.x, y: s.y - 1 }]);
+    if (VH - ly < EDGE) near.push([VH - ly, { x: s.x, y: s.y + 1 }]);
+    near.sort((p, q) => p[0] - q[0]);
+    for (const [, n] of near) {
+      if (this.validScreen(n.x, n.y) && L.isScreenOn(s.x, s.y) && L.isScreenOn(n.x, n.y)) return { kind: 'edge', a: s, b: n };
+    }
+    return { kind: 'screen', s };
+  }
+  // The Screens tool: click near the edge between two screens that are on to connect or
+  // disconnect them; click anywhere else in a screen to switch it on or off.
+  screenClick(px, py) {
+    const t = this.screenTarget(px, py);
+    if (!t) return null;
+    if (t.kind === 'edge') this.toggleConnection(t.a, t.b);
+    else this.setScreen(t.s.x, t.s.y, !this.level.isScreenOn(t.s.x, t.s.y));
+    return null;
+  }
+
   // ---- level size ----
   // New width and height in tiles. fromLeft / fromTop: add or remove on that side
   // instead of the right / bottom; everything placed moves with the tiles.
@@ -182,6 +255,11 @@ export class EditorModel {
     width = Math.max(4, Math.min(2000, Math.round(width)));
     height = Math.max(4, Math.min(500, Math.round(height)));
     const L = this.level;
+    // With screens, adding or removing on the left or top goes in whole screens, so the
+    // screens stay lined up with what's in them.
+    if (L.screens && fromLeft) width = L.width + Math.round((width - L.width) / SCREEN_COLS) * SCREEN_COLS;
+    if (L.screens && fromTop) height = L.height + Math.round((height - L.height) / SCREEN_ROWS) * SCREEN_ROWS;
+    width = Math.max(4, width); height = Math.max(4, height);
     if (width === L.width && height === L.height) return false;
     const dx = fromLeft ? width - L.width : 0, dy = fromTop ? height - L.height : 0;
     this.edit(() => {
@@ -196,6 +274,11 @@ export class EditorModel {
         ? o.x >= 0 && o.y >= 0 && o.x <= width && o.y <= height
         : o.x >= 0 && o.y >= 0 && o.x < width && (o.type === 'sign' ? o.y <= height : o.y < height));
       L.start = { x: Math.max(0, Math.min(width - 1, L.start.x + dx)), y: Math.max(0, Math.min(height - 1, L.start.y + dy)) };
+      if (L.screens) {
+        const sdx = dx / SCREEN_COLS, sdy = dy / SCREEN_ROWS;
+        for (const sc of L.screens) { sc.x += sdx; sc.y += sdy; }
+        L.screens = L.screens.filter(sc => sc.x >= 0 && sc.y >= 0 && sc.x < L.screenCols && sc.y < L.screenRows);
+      }
     });
     return true;
   }

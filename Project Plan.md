@@ -13,6 +13,7 @@ The test room (`prototype/test-room.html`) is rebuilt as a real project: small f
 - **Every number has a name.** Tuning, move data, enemy stats and energy levels live in `src/config/`, with the prototype's exact values.
 - **Saved tuning carries over:** the new build reads the same browser storage as the prototype.
 - **Levels are files** in `levels/`, one JSON file per level, written by the level editor.
+- **Camera like Mega Man Maker (decided 12/06/2026).** A level is a grid of screens, each exactly one view (60 x 34 tiles). The camera stays centred on the hero but only shows the hero's screen and screens connected to it. Side by side screens are connected by default (the camera scrolls across); above and below are not (crossing is a screen transition: the action freezes and the camera slides over in 56 frames). Screens that are off are walls at the sides and top, and a pit below. Levels without a screen list, like the test room, have every screen on and connected.
 
 ---
 
@@ -33,7 +34,8 @@ Action-Game/
                tiers.js (energy levels), settings.js (browser storage), enemies.js (sizes, colours)
                later: moves.js, shots.js
     input/     devices.js (keyboard + controller), input.js (presses, double-taps, motion history)
-    world/     level.js (reads level files), collision.js (pixel-by-pixel moves, platforms)
+    world/     level.js (reads level files, screens), collision.js (pixel-by-pixel moves, platforms),
+               screens.js (Mega Man Maker style camera, transitions, walls and pits)
     player/    player.js (hero and helpers), movement.js (run, jump, dash, slide, crawl),
                walls.js (climb, ceiling hang)
                later: attack, special, grab, hurt
@@ -74,6 +76,7 @@ One JSON file per level, readable in a diff:
 
 A page for building levels by clicking, and testing them instantly.
 
+- **Screens tool:** click inside a screen to switch it on or off (placing anything switches its screen on), click the edge between two screens to make it connected (dashed cyan) or a transition (solid orange).
 - **Palette:** tiles (solid, one-way platform, eraser), enemies (soldier high, soldier low, drone, heavy, fighter, kicker), grapple point, start point, sign.
 - **Placing:** click to place on the grid, drag to paint tiles, right-click to erase. Scroll the level with the arrow keys, the mouse wheel or by dragging the view. Undo and redo.
 - **Edit and play with one button:** Tab (or the controller's View button) switches between editing and playing at any spot. Going to play drops the hero in at the editor cursor, with every enemy back at its placed spot. Going back to edit keeps the view where the hero was.
@@ -105,9 +108,11 @@ Then: levels with spaced-out encounters, ability unlocks and progression.
 - [x] Docs match the test room (merged 12/06/2026).
 - [x] Step 1 (12/06/2026): movement, level files and the hero's look. The test room loads from `levels/test-room.json`. Parity tests show the hero matches the prototype on every frame across 10 spots in the room (random button runs and scripted moves).
 - [x] Step 2 (12/06/2026): level editor at `editor.html`, public on the Pages site. Palette of blocks, platforms, eraser, all five enemies, grapple point, start point and signs; click to place, drag to paint, right-click to erase, undo and redo; Tab or the controller's View button plays from the mouse spot and back; settings for soldiers' aim and sign text; level name and size; save to a folder (Chrome, Edge), download, open, and a working copy kept in the browser. The game camera now also scrolls up and down for levels taller than the screen.
+- [x] Camera like Mega Man Maker (12/06/2026): screens, connections, screen transitions, walls and pits at screens that are off, and the Screens tool in the editor. Learned from Mega Man Maker's level files: screens of one view each, connected side by side and not above and below by default, settings stored only when changed.
 - [ ] Step 3: grapple.
 
 ## Fixes made on purpose
 Changes from the prototype that David asked for. The prototype file stays unchanged; the parity tests apply the same fixes to it (`tests/prototype.js`) and check everything else still matches.
 
 - **Dash jump (12/06/2026):** pressing Jump during a ground dash now keeps dash speed in the air, like Mega Man X. The hero leaves the ground on the frame Jump is pressed, the same as a jump from standing. The prototype waited one frame on the ground, which cleared the dash jump and dropped to run speed.
+- **Camera (12/06/2026):** the prototype's camera followed the hero with a 60 px lead in the facing direction and only scrolled sideways. The camera is now centred on the hero and works by screens, like Mega Man Maker (see Decisions). Movement is unchanged; the parity tests still match every frame.
