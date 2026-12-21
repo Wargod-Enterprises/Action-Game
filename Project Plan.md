@@ -13,7 +13,8 @@ The test room (`prototype/test-room.html`) is rebuilt as a real project: small f
 - **Every number has a name.** Tuning, move data, enemy stats and energy levels live in `src/config/`, with the prototype's exact values.
 - **Saved tuning carries over:** the new build reads the same browser storage as the prototype.
 - **Levels are files** in `levels/`, one JSON file per level, written by the level editor.
-- **Camera like Mega Man Maker (decided 12/06/2026).** A level is a grid of screens, each exactly one view (60 x 34 tiles). The camera stays centred on the hero but only shows the hero's screen and screens connected to it. Side by side screens are connected by default (the camera scrolls across); above and below are not (crossing is a screen transition: the action freezes and the camera slides over in 56 frames). Screens that are off are walls at the sides and top, and a pit below. Levels without a screen list, like the test room, have every screen on and connected.
+- **Camera like Mega Man X (decided 12/21/2026, replacing the Mega Man Maker style screens from 12/06).** The hero stays at the horizontal centre whichever way he faces (no lookahead). The camera follows at a max scroll speed of 5 px per frame (on the tuning board), so it lags a little on dashes and catches up, but never lets the hero within 120 px of the view's sides (72 px top and bottom). No vertical scrolling except inside camera zones the level places; outside zones the level is a stack of one-view-tall bands. Scroll limits are lines the camera's edge stops at. Doors are boss-style shutters: walking into one opens it, the camera scrolls through while the hero walks in, and it closes behind him.
+- **Level editor as a Windows desktop program (decided 12/21/2026).** Electron, in `desktop/`. Runs offline, opens straight into the editor, keeps levels in `Documents\Megametroidvania\Levels` with normal Open, Save and Save As. A GitHub Actions workflow builds the installer on every push to main and posts it on the Releases page as "Latest Windows build". The editor is no longer on the Pages site; the test room still is.
 
 ---
 
@@ -34,8 +35,9 @@ Action-Game/
                tiers.js (energy levels), settings.js (browser storage), enemies.js (sizes, colours)
                later: moves.js, shots.js
     input/     devices.js (keyboard + controller), input.js (presses, double-taps, motion history)
-    world/     level.js (reads level files, screens), collision.js (pixel-by-pixel moves, platforms),
-               screens.js (Mega Man Maker style camera, transitions, walls and pits)
+    world/     level.js (reads level files), collision.js (pixel-by-pixel moves, platforms),
+               camera.js (Mega Man X style camera), doors.js (doors that open and close)
+    dev/       tuning-board.js (the tuning board, on the test room and in the desktop editor)
     player/    player.js (hero and helpers), movement.js (run, jump, dash, slide, crawl),
                walls.js (climb, ceiling hang)
                later: attack, special, grab, hurt
@@ -48,7 +50,10 @@ Action-Game/
                view.js (grid, placed objects, previews, palette icons),
                files.js (save to a folder, download, open, browser copy), editor.js (the page)
     later:     grapple/, combat/, enemies/
-  dev/         tuning-board.js (step 6)
+  desktop/     the Windows app: main.js (window, Levels folder, file dialogs, menu), preload.js
+               (what the page may ask for), copy-app.mjs, smoke.check.cjs (a test run of the app)
+  assets/fonts the fonts, shipped so everything works offline
+  .github/workflows/windows-desktop.yml  builds the installer and posts it on Releases
   tests/       harness.js, prototype.js (runs the old test room in Node),
                movement, level, parity and editor tests (npm test);
                browser/editor.check.cjs drives both pages in a headless browser (npm run check:browser);
@@ -69,6 +74,9 @@ One JSON file per level, readable in a diff:
   - `hook`: a grapple point, placed on a grid corner.
   - `soldier` (`aim`: `high` or `low`), `drone`, `heavy`, `fighter`, `kicker`: ground enemies stand on the bottom of their tile; drones hover from the top of theirs.
   - `sign`: a text label (`text`).
+  - `zone` (`w`, `h`): a camera zone, from its top-left tile.
+  - `limit` (`dir` `v` or `h`, `len`): a scroll limit on a grid line: `v` stops sideways scrolling at column `x` for `len` rows from `y`; `h` stops up-down scrolling at row `y` for `len` columns from `x`.
+  - `door`: a door 2 tiles wide and 4 tall, from its top-left tile.
 
 ---
 
@@ -76,15 +84,13 @@ One JSON file per level, readable in a diff:
 
 A page for building levels by clicking, and testing them instantly.
 
-- **Screens tool:** click inside a screen to switch it on or off (placing anything switches its screen on), click the edge between two screens to make it connected (dashed cyan) or a transition (solid orange).
+- **Camera tools:** Camera zone (drag a box where the camera may scroll up and down; a click makes one view), Sideways and Up-down scroll limits (click a grid line), Door (click the floor where it stands). Zones and limits have size settings.
 - **Palette:** tiles (solid, one-way platform, eraser), enemies (soldier high, soldier low, drone, heavy, fighter, kicker), grapple point, start point, sign.
 - **Placing:** click to place on the grid, drag to paint tiles, right-click to erase. Scroll the level with the arrow keys, the mouse wheel or by dragging the view. Undo and redo.
 - **Edit and play with one button:** Tab (or the controller's View button) switches between editing and playing at any spot. Going to play drops the hero in at the editor cursor, with every enemy back at its placed spot. Going back to edit keeps the view where the hero was.
 - **Per-object settings:** select an object to open its settings: a soldier's aim, a sign's text, and so on. The level itself has a name and a size (add or remove rows and columns).
-- **Saving as files in the repo:**
-  - Save writes `levels/<name>.json`. In Chrome or Edge you pick the repo's `levels` folder once and Save writes straight into it. Other browsers download the file instead.
-  - From the public site, files reach the repo by uploading them on GitHub (Add file, Upload files, into `levels/`) or by sending them to Claude.
-  - Open loads any level file. The current work is also kept in the browser automatically, so a closed tab loses nothing.
+- **Saving (desktop app):** levels are kept in `Documents\Megametroidvania\Levels` (the test room is copied there on first run). Open, Save and Save As work like any Windows program and start in that folder; Ctrl+S, Ctrl+Shift+S, Ctrl+O and Ctrl+N work too. The window title shows the file, with a * while there are unsaved changes. The current work is also kept by the app, so closing it loses nothing; next time it opens where you left off. To add a level to the repo, upload its file to `levels/` on GitHub (or send it to Claude).
+- **In a browser** (for working on the code): the same editor page saves into a picked folder in Chrome or Edge, or downloads the file.
 - Enemies and grapple points can be placed from the start; they act once their build steps are done.
 
 ---
@@ -98,7 +104,7 @@ Each step is tested before the next starts.
 3. **Grapple.**
 4. **Combat:** block, shooting, melee, sword, grabs, specials, hit pause, energy levels, HUD weapon names and the weapon menu.
 5. **Enemies.**
-6. **Tuning board,** then screenshots compared against the prototype.
+6. **Screenshots compared against the prototype** (the tuning board is done: on the test room and in the desktop editor).
 
 Then: levels with spaced-out encounters, ability unlocks and progression.
 
@@ -108,11 +114,12 @@ Then: levels with spaced-out encounters, ability unlocks and progression.
 - [x] Docs match the test room (merged 12/06/2026).
 - [x] Step 1 (12/06/2026): movement, level files and the hero's look. The test room loads from `levels/test-room.json`. Parity tests show the hero matches the prototype on every frame across 10 spots in the room (random button runs and scripted moves).
 - [x] Step 2 (12/06/2026): level editor at `editor.html`, public on the Pages site. Palette of blocks, platforms, eraser, all five enemies, grapple point, start point and signs; click to place, drag to paint, right-click to erase, undo and redo; Tab or the controller's View button plays from the mouse spot and back; settings for soldiers' aim and sign text; level name and size; save to a folder (Chrome, Edge), download, open, and a working copy kept in the browser. The game camera now also scrolls up and down for levels taller than the screen.
-- [x] Camera like Mega Man Maker (12/06/2026): screens, connections, screen transitions, walls and pits at screens that are off, and the Screens tool in the editor. Learned from Mega Man Maker's level files: screens of one view each, connected side by side and not above and below by default, settings stored only when changed.
+- [x] Camera like Mega Man Maker (12/06/2026), then replaced by the Mega Man X camera.
+- [x] Camera like Mega Man X, desktop editor, Windows installer on Releases, tuning board with camera speed, fonts shipped for offline use (12/21/2026).
 - [ ] Step 3: grapple.
 
 ## Fixes made on purpose
 Changes from the prototype that David asked for. The prototype file stays unchanged; the parity tests apply the same fixes to it (`tests/prototype.js`) and check everything else still matches.
 
 - **Dash jump (12/06/2026):** pressing Jump during a ground dash now keeps dash speed in the air, like Mega Man X. The hero leaves the ground on the frame Jump is pressed, the same as a jump from standing. The prototype waited one frame on the ground, which cleared the dash jump and dropped to run speed.
-- **Camera (12/06/2026):** the prototype's camera followed the hero with a 60 px lead in the facing direction and only scrolled sideways. The camera is now centred on the hero and works by screens, like Mega Man Maker (see Decisions). Movement is unchanged; the parity tests still match every frame.
+- **Camera (12/21/2026):** the prototype's camera snapped to the hero with a 60 px lead in the facing direction. The camera now works like Mega Man X (see Decisions). Movement is unchanged: the parity tests check the hero every frame and never the camera.

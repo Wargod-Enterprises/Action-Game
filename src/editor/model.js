@@ -1,15 +1,14 @@
-import { T, STAND_H, PLAYER_W, SCREEN_COLS, SCREEN_ROWS, VW, VH } from '../config/constants.js';
+import { T, STAND_H, PLAYER_W, VIEW_COLS, VIEW_ROWS } from '../config/constants.js';
 import { ENEMIES } from '../config/enemies.js';
-import { Level, EMPTY, SOLID, PLATFORM, ENEMY_TYPES } from '../world/level.js';
+import { Level, EMPTY, SOLID, PLATFORM, ENEMY_TYPES, DOOR_W, DOOR_H } from '../world/level.js';
 import { solidBox } from '../world/collision.js';
 
 // Level editing without any page or drawing: the palette tools, placing, erasing, moving,
 // resizing, undo and redo. The editor page (editor.js) calls these; tests call them directly.
 
-// Palette tools. kind: 'tile', 'enemy', 'hook', 'start', 'sign' or 'select'.
+// Palette tools. kind: 'tile', 'enemy', 'hook', 'start', 'sign', 'zone', 'limit', 'door' or 'select'.
 export const TOOLS = [
   { id: 'select', name: 'Select and move', kind: 'select' },
-  { id: 'screens', name: 'Screens and connections', kind: 'screen' },
   { id: 'solid', name: 'Solid block', kind: 'tile', tile: SOLID },
   { id: 'platform', name: 'Drop-through platform', kind: 'tile', tile: PLATFORM },
   { id: 'eraser', name: 'Eraser', kind: 'tile', tile: EMPTY },
@@ -22,6 +21,11 @@ export const TOOLS = [
   { id: 'hook', name: 'Grapple point', kind: 'hook' },
   { id: 'start', name: 'Start point', kind: 'start' },
   { id: 'sign', name: 'Sign', kind: 'sign' },
+  // Camera (Mega Man X style, see world/camera.js)
+  { id: 'zone', name: 'Camera zone (drag a box)', kind: 'zone' },
+  { id: 'limit-v', name: 'Sideways scroll limit', kind: 'limit', dir: 'v' },
+  { id: 'limit-h', name: 'Up-down scroll limit', kind: 'limit', dir: 'h' },
+  { id: 'door', name: 'Door', kind: 'door' },
 ];
 export const toolById = id => TOOLS.find(t => t.id === id);
 
@@ -29,7 +33,13 @@ export const toolById = id => TOOLS.find(t => t.id === id);
 export const OBJECT_SETTINGS = {
   soldier: [{ key: 'aim', label: 'Shoots', options: [['high', 'High (crouch under)'], ['low', 'Low (jump over)']] }],
   sign: [{ key: 'text', label: 'Text', text: true }],
+  zone: [{ key: 'w', label: 'Width (tiles)', number: true, min: 1 }, { key: 'h', label: 'Height (tiles)', number: true, min: 1 }],
+  limit: [
+    { key: 'dir', label: 'Stops', options: [['v', 'Sideways scrolling'], ['h', 'Up-down scrolling']] },
+    { key: 'len', label: 'Length (tiles)', number: true, min: 1 },
+  ],
 };
+export const CAMERA_KINDS = ['zone', 'limit', 'door'];
 
 const SIGN_FONT_W = 6.6;   // average width of one sign letter, for clicking on signs
 
@@ -38,7 +48,6 @@ export function newLevel(width = 60, height = 34) {
   lv.name = 'New level';
   lv.fill(0, height - 4, width, 4, SOLID);
   lv.start = { x: 3, y: height - 5 };
-  lv.screens = [{ x: 0, y: 0 }];   // new levels start with one screen on
   return lv;
 }
 
@@ -57,7 +66,7 @@ export class EditorModel {
   snapshot() { return JSON.stringify(this.level.toJSON()); }
   restore(text) {
     const lv = Level.fromJSON(JSON.parse(text));
-    Object.assign(this.level, { name: lv.name, width: lv.width, height: lv.height, map: lv.map, start: lv.start, objects: lv.objects, screens: lv.screens });
+    Object.assign(this.level, { name: lv.name, width: lv.width, height: lv.height, map: lv.map, start: lv.start, objects: lv.objects });
   }
 
   // An edit (a click, or a whole drag) is one undo step: begin() before, end() after.
@@ -94,17 +103,33 @@ export class EditorModel {
     if (ENEMY_TYPES.includes(o.type)) return this.level.enemyBox(o);
     if (o.type === 'hook') return { x: o.x * T - 8, y: o.y * T - 8, w: 16, h: 16 };
     if (o.type === 'sign') return { x: o.x * T, y: o.y * T - 13, w: Math.max(16, (o.text || '').length * SIGN_FONT_W), h: 16 };
+    if (o.type === 'zone') return { x: o.x * T, y: o.y * T, w: o.w * T, h: o.h * T };
+    if (o.type === 'limit') return o.dir === 'h' ? { x: o.x * T, y: o.y * T - 5, w: o.len * T, h: 10 } : { x: o.x * T - 5, y: o.y * T, w: 10, h: o.len * T };
+    if (o.type === 'door') return this.level.doorBox(o);
     return null;
   }
   startBox() { const p = this.level.startPosition(STAND_H); return { x: p.x, y: p.y, w: PLAYER_W, h: STAND_H }; }
 
-  // What is under a point (pixels): an object index, 'start', or null. Topmost first.
+  // What is under a point (pixels): an object index, 'start', or null. Topmost first;
+  // signs come after the start point, and camera zones last (anywhere inside them).
   hitTest(px, py) {
     const inBox = b => b && px >= b.x && px < b.x + b.w && py >= b.y && py < b.y + b.h;
-    const objs = this.level.objects;
-    for (let i = objs.length - 1; i >= 0; i--) if (objs[i].type !== 'sign' && inBox(this.objectBox(objs[i]))) return i;
+    const objs = this.level.objects, late = ['sign', 'zone'];
+    for (let i = objs.length - 1; i >= 0; i--) if (!late.includes(objs[i].type) && inBox(this.objectBox(objs[i]))) return i;
     if (inBox(this.startBox())) return 'start';
-    for (let i = objs.length - 1; i >= 0; i--) if (objs[i].type === 'sign' && inBox(this.objectBox(objs[i]))) return i;
+    for (const type of late) for (let i = objs.length - 1; i >= 0; i--) if (objs[i].type === type && inBox(this.objectBox(objs[i]))) return i;
+    return null;
+  }
+  // A camera zone whose border is within `near` px of the point.
+  zoneEdgeAt(px, py, near = 12) {
+    const objs = this.level.objects;
+    for (let i = objs.length - 1; i >= 0; i--) {
+      if (objs[i].type !== 'zone') continue;
+      const b = this.objectBox(objs[i]);
+      const inside = px > b.x - near && px < b.x + b.w + near && py > b.y - near && py < b.y + b.h + near;
+      const deep = px > b.x + near && px < b.x + b.w - near && py > b.y + near && py < b.y + b.h - near;
+      if (inside && !deep) return i;
+    }
     return null;
   }
 
@@ -113,9 +138,6 @@ export class EditorModel {
   apply(tool, px, py) {
     const c = Math.floor(px / T), r = Math.floor(py / T);
     const L = this.level;
-    if (tool.kind === 'screen') return this.screenClick(px, py);
-    // Placing anything in a screen that is off switches it on (Mega Man Maker does the same).
-    if (tool.kind !== 'select' && !(tool.kind === 'tile' && tool.tile === EMPTY) && this.inside(c, r)) this.turnOnScreenAt(px, py);
     switch (tool.kind) {
       case 'tile':
         if (this.inside(c, r)) L.setTile(c, r, tool.tile);
@@ -140,8 +162,36 @@ export class EditorModel {
         if (!this.inside(c, r)) return null;
         L.objects.push({ type: 'sign', x: c, y: r + 1, text: 'Sign' });   // text sits on the bottom of the tile
         return L.objects.length - 1;
+      case 'zone':   // a click makes a zone one view in size; dragging uses placeZone
+        return this.placeZone(px, py, px + (VIEW_COLS - 1) * T, py + (VIEW_ROWS - 1) * T);
+      case 'limit': {   // on the nearest grid line, one view long, centred on the click
+        if (!this.inside(c, r)) return null;
+        const o = tool.dir === 'h'
+          ? { type: 'limit', dir: 'h', x: Math.max(0, c - VIEW_COLS / 2), y: Math.round(py / T), len: VIEW_COLS }
+          : { type: 'limit', dir: 'v', x: Math.round(px / T), y: Math.max(0, r - VIEW_ROWS / 2), len: VIEW_ROWS };
+        L.objects.push(o);
+        return L.objects.length - 1;
+      }
+      case 'door': {   // stands on the bottom of the clicked tile
+        if (!this.inside(c, r)) return null;
+        const o = { type: 'door', x: Math.min(c, L.width - DOOR_W), y: Math.max(0, r - DOOR_H + 1) };
+        const b = L.doorBox(o);
+        this.removeWhere(d => d.type === 'door' && overlaps(L.doorBox(d), b));   // no doors on top of each other
+        L.objects.push(o);
+        return L.objects.length - 1;
+      }
     }
     return null;
+  }
+
+  // A camera zone from one corner tile to the other (dragged). Returns its index.
+  placeZone(px0, py0, px1, py1) {
+    const L = this.level;
+    const cl = v => Math.max(0, Math.min(L.width - 1, v)), rl = v => Math.max(0, Math.min(L.height - 1, v));
+    const c0 = cl(Math.floor(Math.min(px0, px1) / T)), c1 = cl(Math.floor(Math.max(px0, px1) / T));
+    const r0 = rl(Math.floor(Math.min(py0, py1) / T)), r1 = rl(Math.floor(Math.max(py0, py1) / T));
+    L.objects.push({ type: 'zone', x: c0, y: r0, w: c1 - c0 + 1, h: r1 - r0 + 1 });
+    return L.objects.length - 1;
   }
 
   removeWhere(test) {
@@ -150,102 +200,59 @@ export class EditorModel {
     return before !== this.level.objects.length;
   }
 
-  // Right-click: remove the object under the point, or else clear the tile.
+  // Right-click: remove the object under the point, or else clear the tile. Camera zones
+  // are only removed by right-clicking their border, so erasing inside one is safe.
   eraseAt(px, py) {
     const hit = this.hitTest(px, py);
-    if (typeof hit === 'number') { this.level.objects.splice(hit, 1); return 'object'; }
+    if (typeof hit === 'number' && this.level.objects[hit].type !== 'zone') { this.level.objects.splice(hit, 1); return 'object'; }
     const c = Math.floor(px / T), r = Math.floor(py / T);
-    if (this.inside(c, r) && this.level.tile(c, r) !== EMPTY) { this.level.setTile(c, r, EMPTY); return 'tile'; }
+    if (this.inside(c, r) && this.level.map[r * this.level.width + c] !== EMPTY) { this.level.setTile(c, r, EMPTY); return 'tile'; }
+    const z = this.zoneEdgeAt(px, py);
+    if (z !== null) { this.level.objects.splice(z, 1); return 'object'; }
     return null;
   }
 
+  // Where on an object the mouse grabbed it, so dragging keeps that spot under the mouse.
+  grabOffset(target, px, py) {
+    if (target === 'start' || target === null) return { x: 0, y: 0 };
+    const o = this.level.objects[target];
+    if (!o) return { x: 0, y: 0 };
+    if (o.type === 'hook' || o.type === 'limit') return { x: px / T - o.x, y: py / T - o.y };
+    return { x: Math.floor(px / T) - o.x, y: Math.floor(py / T) - o.y };
+  }
+
   // Moves an object (or the start point) so it sits at the point, snapped to the grid.
-  moveTo(target, px, py) {
+  // grab: from grabOffset, the spot on the object the mouse holds (default: its corner).
+  moveTo(target, px, py, grab = null) {
     const L = this.level;
-    if (this.inside(Math.floor(px / T), Math.floor(py / T))) this.turnOnScreenAt(px, py);
-    const c = Math.floor(px / T), r = Math.floor(py / T);
+    const g = grab || { x: 0, y: 0 };
+    const c = Math.floor(px / T) - (grab ? g.x : 0), r = Math.floor(py / T) - (grab ? g.y : 0);
+    const clampC = (v, w = 1) => Math.max(0, Math.min(L.width - w, v)), clampR = (v, h = 1) => Math.max(0, Math.min(L.height - h, v));
     if (target === 'start') { if (this.inside(c, r)) L.start = { x: c, y: r }; return; }
     const o = L.objects[target];
     if (!o) return;
-    if (o.type === 'hook') {
-      o.x = Math.max(0, Math.min(L.width, Math.round(px / T)));
-      o.y = Math.max(0, Math.min(L.height, Math.round(py / T)));
+    if (o.type === 'hook' || o.type === 'limit') {
+      o.x = Math.max(0, Math.min(L.width, Math.round(px / T - g.x)));
+      o.y = Math.max(0, Math.min(L.height, Math.round(py / T - g.y)));
     } else if (o.type === 'sign') {
-      o.x = Math.max(0, Math.min(L.width - 1, c)); o.y = Math.max(1, Math.min(L.height, r + 1));
+      o.x = clampC(c); o.y = Math.max(1, Math.min(L.height, grab ? r : r + 1));
+    } else if (o.type === 'zone') {
+      o.x = clampC(c, Math.min(o.w, L.width)); o.y = clampR(r, Math.min(o.h, L.height));
+    } else if (o.type === 'door') {
+      o.x = clampC(c, DOOR_W); o.y = clampR(r, DOOR_H);
     } else if (this.inside(c, r)) { o.x = c; o.y = r; }
   }
 
   setSetting(index, key, value) {
     const o = this.level.objects[index];
+    const spec = o && (OBJECT_SETTINGS[o.type] || []).find(sp => sp.key === key);
+    if (spec && spec.number) {
+      value = Math.round(Number(value));
+      if (!Number.isFinite(value)) return;
+      value = Math.max(spec.min ?? 0, Math.min(2000, value));
+    }
     if (!o || o[key] === value) return;
     this.edit(() => { o[key] = value; });
-  }
-
-  // ---- screens ----
-  screenOf(px, py) { return this.level.screenOfPixel(px, py); }
-  validScreen(sx, sy) { return sx >= 0 && sy >= 0 && sx < this.level.screenCols && sy < this.level.screenRows; }
-  // Levels without a screen list have every screen on and connected every way. The first
-  // screen edit turns that into a list, keeping how it plays.
-  ensureScreenList() {
-    const L = this.level;
-    if (L.screens) return;
-    L.screens = [];
-    for (let y = 0; y < L.screenRows; y++) for (let x = 0; x < L.screenCols; x++) {
-      const sc = { x, y };
-      if (y + 1 < L.screenRows) sc.down = true;
-      L.screens.push(sc);
-    }
-  }
-  turnOnScreenAt(px, py) {
-    const { x, y } = this.screenOf(px, py);
-    if (!this.level.screens || !this.validScreen(x, y) || this.level.isScreenOn(x, y)) return false;
-    this.level.screens.push({ x, y });
-    return true;
-  }
-  setScreen(sx, sy, on) {
-    if (!this.validScreen(sx, sy)) return false;
-    this.ensureScreenList();
-    const L = this.level, has = L.isScreenOn(sx, sy);
-    if (on && !has) L.screens.push({ x: sx, y: sy });
-    if (!on && has) L.screens = L.screens.filter(sc => !(sc.x === sx && sc.y === sy));
-    return on !== has;
-  }
-  // Toggles the connection between two side-by-side or stacked screens (both must be on).
-  toggleConnection(a, b) {
-    const L = this.level;
-    if (!L.isScreenOn(a.x, a.y) || !L.isScreenOn(b.x, b.y)) return false;
-    this.ensureScreenList();
-    const first = a.x + a.y <= b.x + b.y ? a : b;
-    const sc = L.screenAt(first.x, first.y);
-    if (a.y === b.y) { if (sc.right === false) delete sc.right; else sc.right = false; }
-    else { if (sc.down) delete sc.down; else sc.down = true; }
-    return true;
-  }
-  // What the Screens tool points at: the edge between two screens that are on (within 48 px
-  // of it), or else the screen itself.
-  screenTarget(px, py) {
-    const s = this.screenOf(px, py);
-    if (!this.validScreen(s.x, s.y)) return null;
-    const L = this.level, lx = px - s.x * VW, ly = py - s.y * VH, EDGE = 48;
-    const near = [];
-    if (lx < EDGE) near.push([lx, { x: s.x - 1, y: s.y }]);
-    if (VW - lx < EDGE) near.push([VW - lx, { x: s.x + 1, y: s.y }]);
-    if (ly < EDGE) near.push([ly, { x: s.x, y: s.y - 1 }]);
-    if (VH - ly < EDGE) near.push([VH - ly, { x: s.x, y: s.y + 1 }]);
-    near.sort((p, q) => p[0] - q[0]);
-    for (const [, n] of near) {
-      if (this.validScreen(n.x, n.y) && L.isScreenOn(s.x, s.y) && L.isScreenOn(n.x, n.y)) return { kind: 'edge', a: s, b: n };
-    }
-    return { kind: 'screen', s };
-  }
-  // The Screens tool: click near the edge between two screens that are on to connect or
-  // disconnect them; click anywhere else in a screen to switch it on or off.
-  screenClick(px, py) {
-    const t = this.screenTarget(px, py);
-    if (!t) return null;
-    if (t.kind === 'edge') this.toggleConnection(t.a, t.b);
-    else this.setScreen(t.s.x, t.s.y, !this.level.isScreenOn(t.s.x, t.s.y));
-    return null;
   }
 
   // ---- level size ----
@@ -255,11 +262,6 @@ export class EditorModel {
     width = Math.max(4, Math.min(2000, Math.round(width)));
     height = Math.max(4, Math.min(500, Math.round(height)));
     const L = this.level;
-    // With screens, adding or removing on the left or top goes in whole screens, so the
-    // screens stay lined up with what's in them.
-    if (L.screens && fromLeft) width = L.width + Math.round((width - L.width) / SCREEN_COLS) * SCREEN_COLS;
-    if (L.screens && fromTop) height = L.height + Math.round((height - L.height) / SCREEN_ROWS) * SCREEN_ROWS;
-    width = Math.max(4, width); height = Math.max(4, height);
     if (width === L.width && height === L.height) return false;
     const dx = fromLeft ? width - L.width : 0, dy = fromTop ? height - L.height : 0;
     this.edit(() => {
@@ -270,15 +272,11 @@ export class EditorModel {
       }
       L.map = map; L.width = width; L.height = height;
       for (const o of L.objects) { o.x += dx; o.y += dy; }
-      L.objects = L.objects.filter(o => o.type === 'hook'
+      L.objects = L.objects.filter(o => o.type === 'hook' || o.type === 'limit'
         ? o.x >= 0 && o.y >= 0 && o.x <= width && o.y <= height
         : o.x >= 0 && o.y >= 0 && o.x < width && (o.type === 'sign' ? o.y <= height : o.y < height));
       L.start = { x: Math.max(0, Math.min(width - 1, L.start.x + dx)), y: Math.max(0, Math.min(height - 1, L.start.y + dy)) };
-      if (L.screens) {
-        const sdx = dx / SCREEN_COLS, sdy = dy / SCREEN_ROWS;
-        for (const sc of L.screens) { sc.x += sdx; sc.y += sdy; }
-        L.screens = L.screens.filter(sc => sc.x >= 0 && sc.y >= 0 && sc.x < L.screenCols && sc.y < L.screenRows);
-      }
+      for (const o of L.objects) if (o.type === 'zone') { o.w = Math.min(o.w, width - o.x); o.h = Math.min(o.h, height - o.y); }   // zones trimmed to the level
     });
     return true;
   }
@@ -299,4 +297,4 @@ export class EditorModel {
   }
 }
 
-
+const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;

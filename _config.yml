@@ -1,5 +1,6 @@
 # The site shows the landing page and the playable rebuild (test-room.html, src/, levels/).
 # Keep the design docs, the original prototype and the tests in the repo but off the site.
+# The level editor is a Windows desktop program now (desktop/), so it is off the site too.
 exclude:
   - README.md
   - HANDOFF.md
@@ -10,3 +11,6 @@ exclude:
   - prototype
   - tests
   - package.json
+  - editor.html
+  - src/editor
+  - desktop

@@ -310,6 +310,7 @@ The values David tuned by feel. These are the starting defaults for the real gam
 | Motion input window | 14 frames | 6 to 30 |
 | LB/RB tap or hold | 220 ms | 120 to 400 |
 | Grapple range | 230 px | 120 to 360 |
+| Camera max scroll speed | 5 px per frame | 1 to 12 (added 12/21/2026, not in the prototype) |
 
 **Fixed values (not on the board):** full charge 45 frames, double-tap window 15 frames, draw-and-cut hold 22 frames, grapple pull-in window 14 frames, tile 16 px, view 960 x 544.
 

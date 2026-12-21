@@ -105,36 +105,49 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
     assert.equal(await p.textContent('#fileName'), 'rooftops.json');
     assert.equal((await level()).name, 'Rooftops');
   });
-  await check('Screens tool: switch a screen on, then make the edge a transition', async () => {
+  await check('camera tools: drag a zone, place a scroll limit and a door', async () => {
     await p.uncheck('#lvLeft');
     await p.fill('#lvW', '120'); await p.click('#lvApply');
-    await p.click('[data-tool=screens]');
-    await p.keyboard.down('ArrowRight'); await p.waitForTimeout(2200); await p.keyboard.up('ArrowRight');
-    let q = await at(30, 17); await p.mouse.click(q.x, q.y);           // middle of the second screen
+    await p.click('[data-tool=zone]');
+    let a = await at(4, 2), b = await at(20, 12);
+    await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(b.x, b.y, { steps: 4 }); await p.mouse.up();
     let L = await level();
-    assert.deepEqual(L.screens, [{ x: 0, y: 0 }, { x: 1, y: 0 }]);
-    q = await at(0, 17); await p.mouse.click(q.x - 6 * q.k, q.y);      // the shared edge
-    L = await level();
-    assert.deepEqual(L.screens, [{ x: 0, y: 0, right: false }, { x: 1, y: 0 }]);
-    q = await at(1, 17); await p.mouse.move(q.x, q.y);
-    assert.match(await p.textContent('#status'), /transition/);
-    await c.screenshot({ path: path.join(OUT, 'screens.png') });
+    assert.deepEqual(L.objects.at(-1), { type: 'zone', x: 4, y: 2, w: 17, h: 11 });
+    assert.equal(await p.textContent('#props h3'), 'Camera zone');
+    await p.fill('#props input[data-key=w]', '30'); await p.press('#props input[data-key=w]', 'Enter');
+    assert.equal((await level()).objects.at(-1).w, 30);
+    await p.click('[data-tool=limit-v]');
+    a = await at(40, 20); await p.mouse.click(a.x, a.y);
+    assert.equal((await level()).objects.at(-1).type, 'limit');
+    await p.click('[data-tool=door]');
+    a = await at(50, 29); await p.mouse.click(a.x, a.y);
+    assert.deepEqual((await level()).objects.at(-1), { type: 'door', x: 50, y: 26 });
+    await c.screenshot({ path: path.join(OUT, 'camera-tools.png') });
   });
-  await check('playing across a transition edge slides to the next screen', async () => {
-    await p.keyboard.down('ArrowLeft'); await p.waitForTimeout(2200); await p.keyboard.up('ArrowLeft');
-    const q = await at(55, 28); await p.mouse.move(q.x, q.y);
+  await check('playing into the door opens it and the camera scrolls through', async () => {
+    const a = await at(46, 28); await p.mouse.move(a.x, a.y);
     await p.keyboard.press('Tab');
-    await p.keyboard.down('ArrowRight'); await p.waitForTimeout(1500);
-    await c.screenshot({ path: path.join(OUT, 'transition.png') });
-    await p.waitForTimeout(1500); await p.keyboard.up('ArrowRight');
-    await c.screenshot({ path: path.join(OUT, 'after-transition.png') });
+    await p.keyboard.down('ArrowRight'); await p.waitForTimeout(1200);
+    await c.screenshot({ path: path.join(OUT, 'door-opening.png') });
+    await p.waitForTimeout(2500); await p.keyboard.up('ArrowRight');
+    await c.screenshot({ path: path.join(OUT, 'door-through.png') });
     await p.keyboard.press('Tab');
+    assert.equal(await p.getAttribute('body', 'data-mode'), 'edit');
+  });
+  await check('the tuning board has the camera speed and changes it live', async () => {
+    assert.equal(await p.inputValue('#tb_cameraSpeed'), '5');
+    await p.fill('#tb_cameraSpeed', '8');
+    assert.equal(JSON.parse(await p.evaluate(() => localStorage.getItem('ag-test-cfg'))).cameraSpeed, 8);
+    await p.click('#tb_defaults');
+    assert.equal(await p.inputValue('#tb_cameraSpeed'), '5');
   });
   await p.screenshot({ path: path.join(OUT, 'page.png'), fullPage: true });
 
-  await check('the test room page runs', async () => {
+  await check('the test room page runs, with the tuning board and no editor link', async () => {
     await p.goto('http://game.test/test-room.html');
     await p.waitForTimeout(500);
+    assert.equal(await p.inputValue('#tb_cameraSpeed'), '5');
+    assert.equal(await p.$('a[href="editor.html"]'), null);
     await p.click('#game');
     await p.keyboard.down('ArrowRight'); await p.waitForTimeout(300); await p.keyboard.up('ArrowRight');
   });

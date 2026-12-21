@@ -1,0 +1,63 @@
+# Builds the Megametroidvania desktop app (level editor + game) as a Windows installer and
+# posts it on the repo's Releases page as "Latest Windows build".
+# Runs on every push to main, and by hand from the Actions tab ("Run workflow").
+name: Windows desktop build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # to create the release
+
+concurrency:
+  group: windows-desktop
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Game tests
+        run: npm test
+
+      - name: Install Electron
+        working-directory: desktop
+        run: npm ci
+
+      - name: Build the Windows installer
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"   # not code-signed
+        run: npm run dist -- "-c.extraMetadata.version=0.1.${{ github.run_number }}"
+
+      - name: Keep the installer with this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: Megametroidvania-Setup
+          path: desktop/dist/*.exe
+
+      - name: Post it on the Releases page
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          installer=$(ls desktop/dist/*.exe)
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest "$installer" \
+            --target "$GITHUB_SHA" \
+            --title "Latest Windows build (0.1.${{ github.run_number }})" \
+            --notes "Megametroidvania level editor and game for Windows, built from ${GITHUB_SHA::7}.
+
+          Download the Setup .exe below and run it. Windows may warn that the app is from an unknown publisher (it is not code-signed): choose More info, then Run anyway.
+
+          Levels are kept in Documents\\Megametroidvania\\Levels."

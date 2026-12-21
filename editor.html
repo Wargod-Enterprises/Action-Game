@@ -2,8 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Action Game Level Editor</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link href="assets/fonts/fonts.css" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e6e8ec,#121418);--panel:light-dark(#ffffff,#1c2027);--ink:light-dark(#15171c,#e8ebf1);--mute:light-dark(#596070,#99a1b1);--line:light-dark(#d3d7de,#2c323d);--acc:#ff7a1a;--blue:#2f7dff;--field:light-dark(#f3f4f7,#262b34)}
 *{box-sizing:border-box;min-width:0}
@@ -47,7 +46,7 @@ kbd{font:500 12px "Chakra Petch",sans-serif;background:var(--field);border:1px s
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body data-mode="edit">
 
-<header class="top"><h1>Level editor</h1><p>Pick something from the palette, click in the level to place it, and press <kbd>Tab</kbd> to play right there. <a href="test-room.html">Test room</a></p></header>
+<header class="top"><h1>Level editor</h1><p>Pick something from the palette, click in the level to place it, and press <kbd>Tab</kbd> to play right there. <a id="testRoomLink" href="test-room.html">Test room</a></p></header>
 
 <section class="stage"><div class="housing">
 <div class="bar">
@@ -72,7 +71,7 @@ kbd{font:500 12px "Chakra Petch",sans-serif;background:var(--field);border:1px s
 <tr><td>Arrows, mouse wheel, middle-drag</td><td>Scroll the level (<kbd>Shift</kbd> + wheel scrolls up and down).</td></tr>
 <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd></td><td>Undo / redo.</td></tr>
 <tr><td>Select tool</td><td>Click an object to change its settings, drag it to move it. <kbd>Delete</kbd> removes it.</td></tr>
-<tr><td>Screens tool</td><td>The level is made of screens, each one view in size. Click inside a screen to switch it on or off (placing anything switches its screen on). Click the edge between two screens to choose how the camera crosses it: <b style="color:#2fa8c9">dashed cyan</b> scrolls straight across, <b style="color:#ff7a1a">solid orange</b> is a screen transition. Side by side screens start connected, above and below start as transitions. Screens that are off are walls, or a pit below.</td></tr>
+<tr><td>Camera tools</td><td>The camera follows the hero sideways only, like Mega Man X. <b>Camera zone</b>: drag a box where it may also scroll up and down (a click makes a box one view in size). <b>Scroll limits</b>: click a grid line to stop the camera's edge there. <b>Door</b>: click the floor where a boss-style door stands. Right-click a zone's border to remove it.</td></tr>
 </table>
 <p class="note">Enemies and grapple points can be placed now; they come to life in later build steps. Enemies stand on the bottom of their tile; drones hover from the top of theirs. Grapple points sit on grid corners.</p>
 </div>
@@ -95,7 +94,12 @@ kbd{font:500 12px "Chakra Petch",sans-serif;background:var(--field);border:1px s
 <label><input type="checkbox" id="lvTop"> Add or remove rows at the top</label>
 </div>
 <div class="row"><button id="lvApply" type="button">Change size</button></div>
-<p class="note">Sizes are in 16-pixel tiles. One screen is 60 tiles wide and 34 tall. With screens, adding or removing on the left or top goes in whole screens.</p>
+<p class="note">Sizes are in 16-pixel tiles. The view is 60 tiles wide and 34 tall.</p>
+</div>
+
+<div class="card">
+<h2>Tuning board</h2>
+<div id="board"></div>
 </div>
 
 <div class="card">
@@ -103,6 +107,7 @@ kbd{font:500 12px "Chakra Petch",sans-serif;background:var(--field);border:1px s
 <p class="note" style="margin-top:0">Saves as <code id="fileName"></code></p>
 <div class="row">
 <button class="main" id="saveBtn" type="button">Save</button>
+<button id="saveAsBtn" type="button" hidden>Save As…</button>
 <button id="folderBtn" type="button">Save to another folder</button>
 <button id="downloadBtn" type="button">Download</button>
 </div>
@@ -110,10 +115,11 @@ kbd{font:500 12px "Chakra Petch",sans-serif;background:var(--field);border:1px s
 <button id="newBtn" type="button">New level</button>
 <button id="openBtn" type="button">Open a file</button>
 <button id="testRoomBtn" type="button">Open the test room</button>
+<button id="levelsBtn" type="button" hidden>Open the Levels folder</button>
 <input id="openInput" type="file" accept=".json,application/json" hidden>
 </div>
 <p class="note" id="fileStatus" aria-live="polite"></p>
-<p class="note">To add a level to the game: save it into the repo's <code>levels</code> folder, or upload the file to <code>levels</code> on GitHub. Then play it at <code>test-room.html?level=</code> plus its file name.</p>
+<p class="note" id="fileHelp">To add a level to the game: save it into the repo's <code>levels</code> folder, or upload the file to <code>levels</code> on GitHub. Then play it at <code>test-room.html?level=</code> plus its file name.</p>
 </div>
 </div>
 </section>
@@ -126,7 +132,8 @@ startEditor({
   modeBtn: $('modeBtn'), undoBtn: $('undoBtn'), redoBtn: $('redoBtn'), gridToggle: $('gridToggle'),
   lvName: $('lvName'), lvW: $('lvW'), lvH: $('lvH'), lvLeft: $('lvLeft'), lvTop: $('lvTop'), lvApply: $('lvApply'),
   fileName: $('fileName'), fileStatus: $('fileStatus'),
-  saveBtn: $('saveBtn'), folderBtn: $('folderBtn'), downloadBtn: $('downloadBtn'),
+  saveBtn: $('saveBtn'), saveAsBtn: $('saveAsBtn'), folderBtn: $('folderBtn'), downloadBtn: $('downloadBtn'),
+  levelsBtn: $('levelsBtn'), fileHelp: $('fileHelp'), board: $('board'),
   newBtn: $('newBtn'), openBtn: $('openBtn'), openInput: $('openInput'), testRoomBtn: $('testRoomBtn'),
 }).catch(e => { $('status').textContent = 'The editor failed to start: ' + e.message; });
 </script>

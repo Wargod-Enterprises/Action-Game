@@ -1,5 +1,6 @@
 import { T, VW, VH } from '../config/constants.js';
 import { SOLID, PLATFORM } from '../world/level.js';
+import { drawDoor } from './doors.js';
 
 // Night city backdrop with parallax, built once per level width (same seed as the prototype).
 const cityCache = new Map();
@@ -35,11 +36,11 @@ export function drawLevel(g, G) {
   const c0 = Math.floor(G.camX / T), c1 = c0 + VW / T + 1;
   const r0 = Math.max(0, Math.floor((G.camY || 0) / T)), r1 = Math.min(L.height - 1, r0 + VH / T + 1);
   for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
-    const t = L.tile(c, r);
     if (c < 0 || c >= L.width) continue;
+    const t = L.map[r * L.width + c];   // the map itself: closed doors are drawn as doors, not blocks
     if (t === SOLID) {
       g.fillStyle = '#283041'; g.fillRect(c * T, r * T, T, T);
-      if (L.tile(c, r - 1) !== SOLID) { g.fillStyle = '#46536d'; g.fillRect(c * T, r * T, T, 3); }
+      if (r === 0 || L.map[(r - 1) * L.width + c] !== SOLID) { g.fillStyle = '#46536d'; g.fillRect(c * T, r * T, T, 3); }
     } else if (t === PLATFORM) {
       g.fillStyle = '#8a94a8'; g.fillRect(c * T, r * T, T, 4);
       g.fillStyle = '#5b6478'; g.fillRect(c * T, r * T + 4, T, 2);
@@ -48,6 +49,9 @@ export function drawLevel(g, G) {
   g.font = '500 13px "Chakra Petch",sans-serif'; g.fillStyle = '#8f9bb4';
   for (const [x, y, t] of L.signs) g.fillText(t, x, y);
   for (const [x, y] of L.hooks) drawHookPoint(g, x, y);
+  // Doors: from the running game (with how far open), or closed from the level (editor).
+  if (G.doors) for (const d of G.doors) drawDoor(g, d.box, d.open, G.frame);
+  else for (const o of L.doors) drawDoor(g, L.doorBox(o), 0, G.frame || 0);
 }
 
 export function drawHookPoint(g, x, y) {

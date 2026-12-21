@@ -2,13 +2,16 @@ import { T, VW, VH } from '../config/constants.js';
 import { ENEMIES } from '../config/enemies.js';
 import { loadSettings } from '../config/settings.js';
 import { createGame, update } from '../game.js';
-import { snapCamera } from '../world/screens.js';
+import { snapCamera } from '../world/camera.js';
 import { draw } from '../render/renderer.js';
 import { startLoop } from '../core/loop.js';
 import { listenKeyboard, firstGamepad, readDevices } from '../input/devices.js';
 import { EditorModel, TOOLS, toolById, OBJECT_SETTINGS, newLevel } from './model.js';
 import { drawEditor, drawToolIcon } from './view.js';
 import * as files from './files.js';
+import { Level } from '../world/level.js';
+import { resetRoom } from '../game.js';
+import { mountTuningBoard, addTuningStyles } from '../dev/tuning-board.js';
 
 // The level editor page: Mega Man Maker style. Pick from the palette, click to place,
 // Tab (or the controller's View button) switches between editing and playing at any spot.
@@ -27,16 +30,31 @@ export async function startEditor(el) {
     action: null,          // current mouse action: 'paint', 'erase', 'move', 'pan'
     last: null,            // last painted tile during a drag
     dirty: false,          // changed since last saved to a file
+    filePath: null,        // desktop app: the file this level was opened from or saved to
+    drag: null, grab: null, // dragging out a camera zone; where an object being moved was grabbed
     padView: false,
   };
 
   // ---------- loading ----------
+  const D = window.desktop || null;   // set inside the Windows desktop app (desktop/preload.js)
   async function initialLevel() {
     const name = new URLSearchParams(location.search).get('level');
-    if (name) return { level: await files.fetchLevel(name), dirty: false };
+    if (name) return { level: await files.fetchLevel(name), dirty: false, path: null };
     const saved = files.loadAutosave();
-    if (saved) return { level: saved, dirty: localStorage.getItem('ag-editor-dirty') === '1' };
-    return { level: await files.fetchLevel('test-room'), dirty: false };
+    if (saved) return { level: saved, dirty: localStorage.getItem('ag-editor-dirty') === '1', path: localStorage.getItem('ag-editor-path') || null };
+    if (D) {
+      const last = await D.last();
+      if (last) return { level: Level.fromJSON(JSON.parse(last.text)), dirty: false, path: last.path };
+      const tr = await desktopTestRoom();
+      if (tr) return tr;
+    }
+    return { level: await files.fetchLevel('test-room'), dirty: false, path: null };
+  }
+  // The copy of the test room in the Levels folder (the app puts it there on first run).
+  async function desktopTestRoom() {
+    const dir = await D.levelsFolder(), sep = dir.includes('\\') ? '\\' : '/';
+    const r = await D.read(dir + sep + 'test-room.json');
+    return r ? { level: Level.fromJSON(JSON.parse(r.text)), dirty: false, path: r.path } : null;
   }
   function useLevel(level, dirty = false) {
     if (S.mode === 'play') toEdit();
@@ -47,8 +65,18 @@ export async function startEditor(el) {
     setDirty(dirty);
     showLevelSettings(); showProps();
   }
+  function setFilePath(p) {
+    S.filePath = p || null;
+    try { if (p) localStorage.setItem('ag-editor-path', p); else localStorage.removeItem('ag-editor-path'); } catch (e) { /* ignore */ }
+    showLevelSettings();
+  }
+  function updateTitle() {
+    const name = S.filePath ? S.filePath.split(/[\\/]/).pop() : files.fileName(S.model.level);
+    document.title = `${name}${S.dirty ? ' *' : ''} - Megametroidvania Level Editor`;
+  }
   function setDirty(d) {
     S.dirty = d;
+    if (S.model) updateTitle();
     try { localStorage.setItem('ag-editor-dirty', d ? '1' : '0'); } catch (e) { /* ignore */ }
     el.fileStatus.dataset.dirty = d ? '1' : '';
     if (d) el.fileStatus.textContent = 'Changed since the last save to a file. Your work is also kept in this browser.';
@@ -68,13 +96,12 @@ export async function startEditor(el) {
   function showHover() {
     if (S.mode === 'play') { el.status.textContent = 'Playing. Tab (or View on a controller) goes back to editing here.'; return; }
     const h = S.hover;
-    if (h && S.tool.kind === 'screen') {
-      const t = S.model.screenTarget(h.x, h.y);
-      el.status.textContent = !t ? S.tool.name : t.kind === 'edge'
-        ? `Edge between screens ${t.a.x},${t.a.y} and ${t.b.x},${t.b.y}: ${S.model.level.connected(t.a, t.b) ? 'connected' : 'transition'} (click to change)`
-        : `Screen ${t.s.x}, ${t.s.y}: ${S.model.level.isScreenOn(t.s.x, t.s.y) ? 'on' : 'off'} (click to switch)`;
-      return;
-    }
+    const hint = {
+      zone: 'drag a box where the camera may scroll up and down (a click makes one view)',
+      limit: "click a grid line: the camera's edge stops there",
+      door: 'click the floor where the door stands',
+    }[S.tool.kind];
+    if (hint) { el.status.textContent = (h ? `Tile ${Math.floor(h.x / T)}, ${Math.floor(h.y / T)} · ` : '') + `${S.tool.name}: ${hint}`; return; }
     el.status.textContent = h ? `Tile ${Math.floor(h.x / T)}, ${Math.floor(h.y / T)} · ${S.tool.name}` : S.tool.name;
   }
 
@@ -94,6 +121,7 @@ export async function startEditor(el) {
   }
   function toEdit() {
     if (S.game) { S.camX = S.game.camX; S.camY = S.game.camY; }
+    S.model.level.blockers = null;   // doors are only solid while playing
     S.game = null; S.mode = 'edit';
     el.modeBtn.textContent = 'Play here (Tab)';
     el.root.dataset.mode = 'edit';
@@ -112,7 +140,7 @@ export async function startEditor(el) {
   }
   function endAction() {
     if (S.action !== 'pan') S.model.end();
-    S.action = null; S.last = null;
+    S.action = null; S.last = null; S.drag = null; S.grab = null;
   }
   el.canvas.addEventListener('pointerdown', e => {
     el.canvas.focus();
@@ -122,19 +150,18 @@ export async function startEditor(el) {
     S.hover = p;
     if (e.button === 1) { S.action = 'pan'; S.last = { cx: e.clientX, cy: e.clientY }; e.preventDefault(); return; }
     S.model.begin();
-    if (e.button === 2 && S.tool.kind === 'screen') {   // right-click: switch the screen off
-      const sc = S.model.screenOf(p.x, p.y); S.model.setScreen(sc.x, sc.y, false); S.model.end(); showHover(); return;
-    }
     if (e.button === 2) { S.action = 'erase'; S.model.eraseAt(p.x, p.y); S.last = p; S.selected = null; showProps(); return; }
     if (e.button !== 0) return;
     if (S.tool.kind === 'select') {
       const hit = S.model.hitTest(p.x, p.y);
       S.selected = hit;
       S.action = hit === null ? null : 'move';
+      S.grab = S.model.grabOffset(hit, p.x, p.y);
       if (hit === null) S.model.end();
       showProps();
       return;
     }
+    if (S.tool.kind === 'zone') { S.action = 'zone'; S.drag = { x0: p.x, y0: p.y }; return; }   // finished on pointerup
     const placed = S.model.apply(S.tool, p.x, p.y);
     if (S.tool.kind === 'tile') { S.action = 'paint'; S.last = p; return; }
     if (placed !== null) S.selected = placed;
@@ -152,10 +179,17 @@ export async function startEditor(el) {
       S.camX -= (e.clientX - S.last.cx) * k; S.camY -= (e.clientY - S.last.cy) * k;
       S.last = { cx: e.clientX, cy: e.clientY }; clampCam();
     } else if (S.action === 'paint' || S.action === 'erase') { paintLine(S.last, p); S.last = p; }
-    else if (S.action === 'move') S.model.moveTo(S.selected, p.x, p.y);
+    else if (S.action === 'move') S.model.moveTo(S.selected, p.x, p.y, S.grab);
     showHover();
   });
-  el.canvas.addEventListener('pointerup', () => { if (S.action) { endAction(); showProps(); } });
+  el.canvas.addEventListener('pointerup', e => {
+    if (S.action === 'zone') {   // a drag makes a zone that size; a click makes one view
+      const p = worldPoint(e), d = S.drag;
+      const dragged = Math.abs(p.x - d.x0) >= T || Math.abs(p.y - d.y0) >= T;
+      S.selected = dragged ? S.model.placeZone(d.x0, d.y0, p.x, p.y) : S.model.apply(S.tool, d.x0, d.y0);
+    }
+    if (S.action) { endAction(); showProps(); showHover(); }
+  });
   el.canvas.addEventListener('pointercancel', () => { if (S.action) endAction(); });
   el.canvas.addEventListener('pointerleave', () => { if (!S.action) { S.hover = null; showHover(); } });
   el.canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -224,8 +258,15 @@ export async function startEditor(el) {
       box.append(h, p); return;
     }
     const o = L.objects[sel];
-    h.textContent = ENEMIES[o.type]?.name || (o.type === 'hook' ? 'Grapple point' : o.type === 'sign' ? 'Sign' : o.type);
-    p.textContent = o.type === 'hook' ? `Grid corner ${o.x}, ${o.y}. Drag it with the Select tool to move it.` : `Tile ${o.x}, ${o.type === 'sign' ? o.y - 1 : o.y}. Drag it with the Select tool to move it.`;
+    const NAMES = { hook: 'Grapple point', sign: 'Sign', zone: 'Camera zone', limit: 'Scroll limit', door: 'Door' };
+    const ABOUT = {
+      zone: 'Inside this box the camera may scroll up and down, and stays inside the box. Outside zones the camera only scrolls sideways.',
+      limit: "The camera's edge stops at this line while the hero is on one side of it. When he crosses, the camera catches up.",
+      door: 'Solid until the hero walks into it. Then it opens, the camera scrolls through while he walks in, and it closes behind him.',
+    };
+    h.textContent = ENEMIES[o.type]?.name || NAMES[o.type] || o.type;
+    const where = o.type === 'hook' || o.type === 'limit' ? `Grid ${o.x}, ${o.y}` : `Tile ${o.x}, ${o.type === 'sign' ? o.y - 1 : o.y}`;
+    p.textContent = `${ABOUT[o.type] ? ABOUT[o.type] + ' ' : ''}${where}. Drag it with the Select tool to move it.`;
     box.append(h, p);
     for (const s of OBJECT_SETTINGS[o.type] || []) {
       const lab = document.createElement('label'); lab.className = 'field';
@@ -235,6 +276,9 @@ export async function startEditor(el) {
         input = document.createElement('select');
         for (const [v, n] of s.options) input.append(new Option(n, v, false, o[s.key] === v));
         input.addEventListener('change', () => S.model.setSetting(sel, s.key, input.value));
+      } else if (s.number) {
+        input = document.createElement('input'); input.type = 'number'; input.min = s.min ?? 0; input.value = o[s.key];
+        input.addEventListener('change', () => { S.model.setSetting(sel, s.key, input.value); input.value = o[s.key]; });
       } else {
         input = document.createElement('input'); input.type = 'text'; input.value = o[s.key] || '';
         // Typing shows in the level as you go; the whole edit is one undo step.
@@ -256,7 +300,8 @@ export async function startEditor(el) {
     const L = S.model.level;
     if (document.activeElement !== el.lvName) el.lvName.value = L.name;
     el.lvW.value = L.width; el.lvH.value = L.height;
-    el.fileName.textContent = files.fileName(L);
+    el.fileName.textContent = S.filePath || (D ? `${files.fileName(L)} (not saved yet)` : files.fileName(L));
+    updateTitle();
   }
   el.lvName.addEventListener('change', () => {
     const v = el.lvName.value.trim() || 'Untitled';
@@ -276,11 +321,17 @@ export async function startEditor(el) {
 
   // ---------- files ----------
   const say = (msg, isError) => { el.fileStatus.textContent = msg; el.fileStatus.className = isError ? 'note err' : 'note'; };
-  async function save(choose) {
+  const levelOf = text => Level.fromJSON(JSON.parse(text));
+  async function save(asNew) {
     if (S.mode === 'play') toEdit();
     try {
-      if (files.canSaveToFolder()) {
-        const where = await files.saveToFolder(S.model.level, { choose });
+      if (D) {   // desktop: Save writes the file it came from; the first Save (or Save As) asks where
+        const text = S.model.level.toText();
+        const p = !asNew && S.filePath ? await D.save(S.filePath, text) : await D.saveAs(S.model.level.name, text);
+        if (!p) return;
+        setFilePath(p); setDirty(false); say(`Saved to ${p}.`);
+      } else if (files.canSaveToFolder()) {
+        const where = await files.saveToFolder(S.model.level, { choose: asNew });
         if (!where) return;
         setDirty(false);
         say(files.folderName() === 'levels'
@@ -293,27 +344,65 @@ export async function startEditor(el) {
       }
     } catch (e) { say('Saving failed: ' + e.message, true); }
   }
+  async function open() {
+    if (!D) { el.openInput.click(); return; }
+    if (!okToReplace()) return;
+    try {
+      const r = await D.open();
+      if (!r) return;
+      useLevel(levelOf(r.text)); setFilePath(r.path); say(`Opened ${r.path}.`);
+    } catch (e) { say("Couldn't open that level: " + e.message, true); }
+  }
+  function newFile() { if (okToReplace()) { useLevel(newLevel()); setFilePath(null); say('New level. Give it a name, then build. Save asks where to put it.'); } }
   el.saveBtn.addEventListener('click', () => save(false));
-  el.folderBtn.hidden = !files.canSaveToFolder();
+  el.saveAsBtn.hidden = !D;
+  el.saveAsBtn.addEventListener('click', () => save(true));
+  el.folderBtn.hidden = !!D || !files.canSaveToFolder();
   el.folderBtn.addEventListener('click', () => save(true));
+  el.downloadBtn.hidden = !!D;
   el.downloadBtn.addEventListener('click', () => { const n = files.download(S.model.level); setDirty(false); say(`Downloaded ${n}.`); });
-  el.newBtn.addEventListener('click', () => { if (okToReplace()) { useLevel(newLevel()); say('New level. Give it a name, then build.'); } });
-  el.openBtn.addEventListener('click', () => el.openInput.click());
+  el.levelsBtn.hidden = !D;
+  el.levelsBtn.addEventListener('click', () => D.showFolder());
+  el.newBtn.addEventListener('click', newFile);
+  el.openBtn.addEventListener('click', open);
   el.openInput.addEventListener('change', async () => {
     const f = el.openInput.files[0]; el.openInput.value = '';
     if (!f || !okToReplace()) return;
-    try { useLevel(await files.readFile(f)); say(`Opened ${f.name}.`); }
+    try { useLevel(await files.readFile(f)); setFilePath(null); say(`Opened ${f.name}.`); }
     catch (e) { say(`Couldn't open ${f.name}: ${e.message}`, true); }
   });
   el.testRoomBtn.addEventListener('click', async () => {
     if (!okToReplace()) return;
-    try { useLevel(await files.fetchLevel('test-room')); say('Opened the test room from the game.'); }
-    catch (e) { say(e.message, true); }
+    try {
+      const tr = D ? await desktopTestRoom() : null;
+      if (tr) { useLevel(tr.level); setFilePath(tr.path); say(`Opened ${tr.path}.`); }
+      else { useLevel(await files.fetchLevel('test-room')); setFilePath(null); say('Opened the test room from the game.'); }
+    } catch (e) { say(e.message, true); }
   });
+  const commands = { new: newFile, open, save: () => save(false), saveAs: () => save(true) };
+  window.addEventListener('keydown', e => {   // Ctrl+S save, Ctrl+Shift+S save as, Ctrl+O open, Ctrl+N new
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const k = e.key.toLowerCase();
+    const cmd = k === 's' ? (e.shiftKey ? 'saveAs' : 'save') : k === 'o' ? 'open' : k === 'n' && D ? 'new' : null;
+    if (cmd) { e.preventDefault(); commands[cmd](); }
+  });
+  if (D) {
+    document.getElementById('testRoomLink')?.remove();   // no Back button in the app: stay in the editor
+    D.onMenu(cmd => commands[cmd]?.());
+    D.levelsFolder().then(dir => { el.fileHelp.textContent = `Levels are kept in ${dir}. Open and Save start there. Ctrl+S saves, Ctrl+Shift+S saves as, Ctrl+O opens, Ctrl+N starts a new level.`; });
+  }
+
+  // ---------- tuning board ----------
+  if (el.board) {
+    addTuningStyles();
+    mountTuningBoard(el.board, { cfg, onReset: () => { if (S.game) resetRoom(S.game); }, backToGame: () => el.canvas.focus() });
+  }
 
   // ---------- start ----------
   const first = await initialLevel();
+  S.filePath = first.path || null;
   useLevel(first.level, first.dirty);
+  setFilePath(S.filePath);
   if (!first.dirty) say(files.canSaveToFolder()
     ? 'Save writes the level file into a folder you pick (pick the repo\'s levels folder).'
     : 'Save downloads the level file. Your work is also kept in this browser.');
@@ -336,7 +425,7 @@ export async function startEditor(el) {
     }
   }, () => {
     if (S.mode === 'play') draw(g, S.game);
-    else drawEditor(g, { model: S.model, camX: S.camX, camY: S.camY, frame: S.frame, cfg, tool: S.tool, hover: S.hover, selected: S.selected, grid: S.grid });
+    else drawEditor(g, { model: S.model, camX: S.camX, camY: S.camY, frame: S.frame, cfg, tool: S.tool, hover: S.hover, selected: S.selected, grid: S.grid, drag: S.drag });
     g.font = '700 12px "Chakra Petch",sans-serif'; g.textAlign = 'right';
     g.fillStyle = '#000'; g.fillText(S.mode === 'play' ? 'PLAYING · TAB TO EDIT' : 'EDITING · TAB TO PLAY', VW - 11, 23);
     g.fillStyle = S.mode === 'play' ? '#4dd68a' : '#ffb27a'; g.fillText(S.mode === 'play' ? 'PLAYING · TAB TO EDIT' : 'EDITING · TAB TO PLAY', VW - 12, 22);

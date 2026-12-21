@@ -33,6 +33,8 @@ test('placed enemies sit where the prototype puts them', () => {
   assert.deepEqual(ours, JSON.parse(JSON.stringify(P.enemies.map(e => [e.x, e.y, e.w, e.h]))));
 });
 
+// The hero's state, compared every frame. The camera is deliberately not compared: the new
+// build has a Mega Man X style camera, the prototype snapped to the hero with a lookahead.
 const FIELDS = ['x', 'y', 'w', 'h', 'vx', 'vy', 'rx', 'ry', 'st', 'face', 'onG', 'crouch', 'dj', 'airDash', 'airSpec', 'dashJ', 'kick', 'coyote', 'wall', 'drop', 't', 'adx', 'ady', 'sticky'];
 
 // Runs both builds side by side. script(frame) returns the held buttons for that frame.
@@ -101,6 +103,10 @@ test('scripted moves match the prototype', () => {
   compare('ceiling hang', 8, 29, 300, seq(['a', 25], ['u', 20], ['u r', 30], ['u l', 10], ['d', 5], ['', 40]));
   compare('slide and crawl', 40, 29, 300, seq(['d', 5], ['d b', 4], ['d', 30], ['r d', 60], ['r', 100]));
   compare('drop through', 72, 25, 120, seq(['', 10], ['d a', 3], ['', 60]));
+});
+
+test('parity checks the hero, never the camera', () => {
+  for (const k of FIELDS) assert.ok(!/^cam/i.test(k), k);
 });
 
 test('the dash jump fix is the only difference from the unfixed prototype', () => {

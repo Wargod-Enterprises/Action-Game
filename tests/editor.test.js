@@ -106,7 +106,6 @@ test('resizing from the right and bottom keeps everything in place', () => {
 
 test('resizing from the left and top moves everything with the tiles; undo restores', () => {
   const m = fresh();
-  m.level.screens = null;   // a level without screens can grow by any number of tiles
   m.edit(() => m.apply(toolById('drone'), ...at(5, 5)));
   const before = JSON.stringify(m.level.toJSON());
   m.resize(44, 22, { fromLeft: true, fromTop: true });
@@ -119,52 +118,41 @@ test('resizing from the left and top moves everything with the tiles; undo resto
   assert.equal(JSON.stringify(m.level.toJSON()), before);
 });
 
-test('with screens, growing on the left goes in whole screens and moves the screens too', () => {
-  const m = new EditorModel(newLevel());   // 60 x 34: one screen
-  m.edit(() => m.apply(toolById('kicker'), ...at(10, 20)));
-  m.resize(64, 34, { fromLeft: true });
-  assert.equal(m.level.width, 60, '4 columns round to no change');
-  m.resize(100, 34, { fromLeft: true });
-  assert.equal(m.level.width, 120, '40 columns round up to one screen');
-  assert.deepEqual(m.level.screens, [{ x: 1, y: 0 }]);
-  assert.deepEqual([m.level.enemies[0].x, m.level.enemies[0].y], [70, 20]);
+test('camera zone: drag a box, or click for one view; moved by where it was grabbed; erased only at its border', () => {
+  const m = fresh();
+  const i = m.edit(() => m.placeZone(...at(2, 3), ...at(11, 17)));
+  assert.deepEqual(m.level.objects[i], { type: 'zone', x: 2, y: 3, w: 10, h: 15 });
+  const j = m.edit(() => m.apply(toolById('zone'), ...at(5, 5)));
+  assert.deepEqual(m.level.objects[j], { type: 'zone', x: 5, y: 5, w: 35, h: 15 }, 'one view, trimmed to the 40 x 20 level');
+  m.level.objects.splice(j, 1);
+  const g = m.grabOffset(i, ...at(6, 8));
+  m.edit(() => m.moveTo(i, ...at(8, 9), g));
+  assert.deepEqual([m.level.objects[i].x, m.level.objects[i].y], [4, 4]);
+  assert.equal(m.eraseAt(...at(9, 10)), null, 'right-click inside the zone does not remove it');
+  assert.equal(m.eraseAt(4 * T + 3, 10 * T), 'object', 'right-click on its border does');
+  assert.equal(m.level.zones.length, 0);
+  m.edit(() => m.placeZone(...at(2, 2), ...at(5, 5)));
+  m.setSetting(m.level.objects.length - 1, 'w', '0');
+  assert.equal(m.level.zones[0].w, 1, 'sizes stay at least 1');
 });
 
-test('new levels start with one screen; placing in a screen that is off switches it on', () => {
-  const m = new EditorModel(newLevel(120, 34));
-  assert.deepEqual(m.level.screens, [{ x: 0, y: 0 }]);
-  m.edit(() => m.apply(toolById('eraser'), ...at(70, 10)));
-  assert.equal(m.level.isScreenOn(1, 0), false, 'erasing does not switch a screen on');
-  m.edit(() => m.apply(toolById('solid'), ...at(70, 10)));
-  assert.equal(m.level.isScreenOn(1, 0), true);
-  assert.ok(m.level.connectedRight(0, 0), 'side by side: connected by default');
-});
-
-test('the Screens tool: click inside switches a screen on or off, click near an edge connects', () => {
+test('scroll limits sit on grid lines, one view long', () => {
   const m = new EditorModel(newLevel(120, 68));
-  const scr = toolById('screens');
-  m.edit(() => m.apply(scr, 60 * T + 300, 200));          // middle of screen (1, 0)
-  assert.equal(m.level.isScreenOn(1, 0), true);
-  m.edit(() => m.apply(scr, 60 * T - 10, 200));           // edge between (0,0) and (1,0)
-  assert.equal(m.level.connectedRight(0, 0), false);
-  m.edit(() => m.apply(scr, 60 * T + 10, 200));           // same edge from the other side
-  assert.equal(m.level.connectedRight(0, 0), true);
-  m.edit(() => m.apply(scr, 300, 34 * T + 200));          // switch on (0, 1)
-  m.edit(() => m.apply(scr, 300, 34 * T - 5));            // edge between (0,0) and (0,1)
-  assert.equal(m.level.connectedDown(0, 0), true, 'above and below: connect by clicking the edge');
-  m.edit(() => m.apply(scr, 60 * T + 300, 200));          // switch (1, 0) off again
-  assert.equal(m.level.isScreenOn(1, 0), false);
-  m.undo();
-  assert.equal(m.level.isScreenOn(1, 0), true);
+  const v = m.edit(() => m.apply(toolById('limit-v'), 30 * T + 6, 40 * T + 3));
+  assert.deepEqual(m.level.objects[v], { type: 'limit', dir: 'v', x: 30, y: 23, len: 34 });
+  const h = m.edit(() => m.apply(toolById('limit-h'), 50 * T + 3, 20 * T - 5));
+  assert.deepEqual(m.level.objects[h], { type: 'limit', dir: 'h', x: 20, y: 20, len: 60 });
+  m.setSetting(h, 'len', 12);
+  assert.equal(m.level.objects[h].len, 12);
 });
 
-test('the first screen edit on a level without a screen list keeps every connection', () => {
-  const m = new EditorModel(loadLevel());
-  assert.equal(m.level.screens, null);
-  m.edit(() => m.apply(toolById('screens'), 2 * 60 * T + 300, 200));   // switch the third screen off
-  assert.equal(m.level.screens.length, 2);
-  assert.ok(m.level.connectedRight(0, 0));
-  assert.equal(m.level.isScreenOn(2, 0), false);
+test('doors stand on the clicked tile; no doors on top of each other', () => {
+  const m = fresh();
+  const i = m.edit(() => m.apply(toolById('door'), ...at(10, 15)));
+  assert.deepEqual(m.level.objects[i], { type: 'door', x: 10, y: 12 });
+  m.edit(() => m.apply(toolById('door'), ...at(11, 15)));
+  assert.equal(m.level.doors.length, 1);
+  assert.equal(m.hitTest(...at(12, 13)), m.level.objects.length - 1, 'the new door replaced the old one');
 });
 
 test('play from here: the hero drops in at the cursor, moved up out of solid blocks', () => {

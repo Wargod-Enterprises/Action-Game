@@ -2,8 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Action Game Test Room</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link href="assets/fonts/fonts.css" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e6e8ec,#121418);--panel:light-dark(#ffffff,#1c2027);--ink:light-dark(#15171c,#e8ebf1);--mute:light-dark(#596070,#99a1b1);--line:light-dark(#d3d7de,#2c323d);--acc:#ff7a1a;--blue:#2f7dff}
 *{box-sizing:border-box;min-width:0}
@@ -31,7 +30,7 @@ kbd{font:500 12px "Chakra Petch",sans-serif;background:light-dark(#eef0f4,#262b3
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 
-<header class="top"><h1>Movement test room</h1><p>Click the game, then play with a controller or the keyboard. This is the rebuild in progress: movement only so far. Build your own levels in the <a href="editor.html">level editor</a>.</p></header>
+<header class="top"><h1>Movement test room</h1><p>Click the game, then play with a controller or the keyboard. This is the rebuild in progress: movement only so far. Tune the numbers below while you play.</p></header>
 <section class="stage"><div class="housing">
 <canvas id="game" width="960" height="544" tabindex="0" aria-label="Playable test room"></canvas>
 <div class="status"><span id="padStatus">No controller detected: press any button on it, or use the keyboard</span></div>
@@ -60,26 +59,31 @@ kbd{font:500 12px "Chakra Petch",sans-serif;background:light-dark(#eef0f4,#262b3
 </div>
 
 <div class="card">
-<h2>Rebuild progress</h2>
+<h2>Tuning board</h2>
+<div id="board"></div>
+<h2 style="margin-top:18px">Rebuild progress</h2>
 <ol class="steps">
 <li class="done">Movement, level files and the hero's look</li>
-<li class="done"><a href="editor.html">Level editor</a></li>
+<li class="done">Level editor (a Windows desktop program)</li>
+<li class="done">Camera like Mega Man X</li>
 <li>Grapple</li>
 <li>Combat: block, shooting, melee, sword, grabs, specials, hit pause, energy levels</li>
 <li>Enemies</li>
-<li>Tuning board</li>
 </ol>
-<p class="note">The enemies, grapple points and signs in the room are placed already; they come to life in later steps. Movement matches the original test room exactly, checked frame by frame by automated tests. Tuning saved in the original test room in this browser is used here too.</p>
+<p class="note">The enemies, grapple points and signs in the room are placed already; they come to life in later steps. Movement matches the original test room exactly, checked frame by frame by automated tests.</p>
 </div>
 </section>
 
 <script type="module">
 import { start } from './src/main.js';
-const status = document.getElementById('padStatus');
-start({
-  canvas: document.getElementById('game'),
-  padStatus: status,
+import { resetRoom } from './src/game.js';
+import { mountTuningBoard, addTuningStyles } from './src/dev/tuning-board.js';
+const status = document.getElementById('padStatus'), canvas = document.getElementById('game');
+const G = await start({
+  canvas, padStatus: status,
   onError: msg => { status.textContent = msg; status.className = 'err'; },
 });
+addTuningStyles();
+mountTuningBoard(document.getElementById('board'), { cfg: G.cfg, onReset: () => resetRoom(G), backToGame: () => canvas.focus() });
 </script>
 </body></html>
