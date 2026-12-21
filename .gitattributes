@@ -1,0 +1,5 @@
+# Same line endings on every system (Windows checkouts included), so level files match exactly.
+* text=auto eol=lf
+*.woff2 binary
+*.png binary
+*.exe binary
