@@ -21,7 +21,8 @@ export const AGREED_FIXES = [
 ];
 
 // Returns handles to the prototype's internal state: pl, enemies, keys, map, hooks, signs, update().
-export function loadPrototype({ fixes = true } = {}) {
+// random: a fixed value for Math.random (enemy timing), so the new build can match it exactly.
+export function loadPrototype({ fixes = true, random = null } = {}) {
   const src = readFileSync(HTML, 'utf8');
   const scripts = [...src.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   let code = scripts[scripts.length - 1][1];
@@ -49,6 +50,7 @@ globalThis.__P = {
     console,
   };
   vm.createContext(sandbox);
+  if (random !== null) vm.runInContext(`Math.random = () => ${Number(random)};`, sandbox);
   vm.runInContext(code, sandbox);
   sandbox.__P.setMs = ms => { sandbox.__ms = ms; };
   return sandbox.__P;

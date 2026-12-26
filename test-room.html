@@ -30,7 +30,7 @@ kbd{font:500 12px "Chakra Petch",sans-serif;background:light-dark(#eef0f4,#262b3
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 
-<header class="top"><h1>Movement and combat test room</h1><p>Click the game, then play with a controller or the keyboard. This is the rebuild in progress: everything but the enemies so far. Tune the numbers below while you play.</p></header>
+<header class="top"><h1>Movement and combat test room</h1><p>Click the game, then play with a controller or the keyboard. This is the rebuild: the whole test room, enemies included. Tune the numbers below while you play.</p></header>
 <section class="stage"><div class="housing">
 <canvas id="game" width="960" height="544" tabindex="0" aria-label="Playable test room"></canvas>
 <div class="status"><span id="padStatus">No controller detected: press any button on it, or use the keyboard</span></div>
@@ -72,6 +72,7 @@ kbd{font:500 12px "Chakra Petch",sans-serif;background:light-dark(#eef0f4,#262b3
 <tr><td><kbd>↓ ↘ →</kbd> + Y</td><td>Rush kick</td></tr>
 <tr><td><kbd>→ ↓ ↘</kbd> + Y</td><td>Rising sword slash</td></tr>
 </tbody></table>
+<p class="note">Enemies: orange soldiers (high shooters stand, low shooters crouch), drones that hover and fire aimed shots, a grey heavy that shrugs off light hits and slams shockwaves along the floor (jump or block them), a teal kicker that is fast and hops back. Purple fighter: blocks from the front (watch the guard bar), winds up (flashes yellow), strikes, then is open. Grabs and specials beat the block.</p>
 <p class="note">Aim the grapple with the stick for any angle, or the d-pad for 8 directions. You can still change direction for a moment right after firing. Grapple sticks anywhere. Hold toward the surface when you arrive to stay on it. Jump to let go.</p>
 </div>
 
@@ -85,9 +86,9 @@ kbd{font:500 12px "Chakra Petch",sans-serif;background:light-dark(#eef0f4,#262b3
 <li class="done">Camera like Mega Man X</li>
 <li class="done">Grapple</li>
 <li class="done">Combat: block, shooting, melee, sword, grabs, specials, hit pause, energy levels</li>
-<li>Enemies</li>
+<li class="done">Enemies</li>
 </ol>
-<p class="note">The enemies in the room are placed already; they come to life in the next step, and grabs and hits need them. Movement, the grapple and combat match the original test room exactly, checked frame by frame by automated tests.</p>
+<p class="note">Movement, the grapple, combat and the enemies match the original test room exactly, checked frame by frame by automated tests.</p>
 </div>
 </section>
 

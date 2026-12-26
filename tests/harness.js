@@ -14,7 +14,8 @@ export function loadLevel(name = 'test-room') {
 export const frameClock = G => () => G.frame * 1000 / 60;
 export function newGame(opts = {}) {
   const box = {};
-  const G = createGame({ level: opts.level || loadLevel(), cfg: Object.assign({}, DEFAULTS, opts.cfg || {}), clock: () => box.G ? box.G.frame * 1000 / 60 : 0 });
+  const G = createGame({ level: opts.level || loadLevel(), cfg: Object.assign({}, DEFAULTS, opts.cfg || {}), clock: () => box.G ? box.G.frame * 1000 / 60 : 0, rng: opts.rng });
+  if (opts.enemies === false) G.enemies = [];
   box.G = G;
   return G;
 }

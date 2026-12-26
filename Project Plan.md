@@ -91,7 +91,7 @@ A page for building levels by clicking, and testing them instantly.
 - **Per-object settings:** select an object to open its settings: a soldier's aim, a sign's text, and so on. The level itself has a name and a size (add or remove rows and columns).
 - **Saving (desktop app):** levels are kept in `Documents\Megametroidvania\Levels` (the test room is copied there on first run). Open, Save and Save As work like any Windows program and start in that folder; Ctrl+S, Ctrl+Shift+S, Ctrl+O and Ctrl+N work too. The window title shows the file, with a * while there are unsaved changes. The current work is also kept by the app, so closing it loses nothing; next time it opens where you left off. To add a level to the repo, upload its file to `levels/` on GitHub (or send it to Claude).
 - **In a browser** (for working on the code): the same editor page saves into a picked folder in Chrome or Edge, or downloads the file.
-- Grapple points work in play mode; enemies can be placed now and act once step 5 is done.
+- Enemies and grapple points work in play mode.
 
 ---
 
@@ -118,7 +118,8 @@ Then: levels with spaced-out encounters, ability unlocks and progression.
 - [x] Camera like Mega Man X, desktop editor, Windows installer on Releases, tuning board with camera speed, fonts shipped for offline use (12/21/2026).
 - [x] Step 3 (12/26/2026): grapple. Throw, re-aim, pull in, swing, rope length, sticking to walls, ceilings and platforms, hanging from the rope, and the enemy pulls (ready for step 5). Parity tests compare the hook every frame too, with RT in the random runs and scripted moves for each grapple rule.
 - [x] Step 4 (12/26/2026): combat. Block, shooting (Shot, Spread, Arc, charge shot), melee (4-hit combo, launcher, sweep, shoulder tackle, air combo, crawl jab, kicks while hanging, swinging and climbing), the sword moves (combo finisher, downward air slash, draw-and-cut, whirlwind, plunging stab, rising slash), specials, grabs and throws, quick-rise, hit pause, energy levels, weapon switching and the paused menu, the HUD weapon names and every combat pose. Parity tests cover every button in random play plus scripted moves for each attack. Hits, grabs and guards need enemies, so they are checked against the prototype in step 5.
-- [ ] Step 5: enemies.
+- [x] Step 5 (12/26/2026): enemies. Soldiers, drones, the heavy (poise, shockwave), the fighter and the kicker, with their windups, strikes, reactions, guard breaks, grabs and throws, grapple pulls, health and guard bars. Parity tests compare every enemy every frame across the room with every button, with Math.random fixed low and high in both builds so both sides of every chance happen, plus scripted fights. The rebuild of the test room is complete.
+- [ ] Step 6: screenshots compared against the prototype.
 
 ## Fixes made on purpose
 Changes from the prototype that David asked for. The prototype file stays unchanged; the parity tests apply the same fixes to it (`tests/prototype.js`) and check everything else still matches.

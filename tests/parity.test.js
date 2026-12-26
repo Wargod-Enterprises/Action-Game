@@ -44,11 +44,21 @@ const SHOT_FIELDS = ['owner', 'x', 'y', 'vx', 'vy', 'life', 'grav', 'big', 'r', 
 // The grapple hook, compared every frame too (null in both, or these all equal).
 const HOOK_FIELDS = ['x', 'y', 'vx', 'vy', 'd', 'st', 'len', 'surf', 'attF', 'top'];
 
+// The enemies, compared every frame when they are on.
+const ENEMY_FIELDS = ['x', 'y', 'vx', 'vy', 'rx', 'ry', 'st', 't', 'cd', 'hp', 'face', 'gm', 'flash', 'dead', 'onG', 'hitDone', 'antiAir', 'seed'];
+const TYPE = { f: 'soldier', d: 'drone', H: 'heavy', F: 'fighter', K: 'kicker' };
+
 // Runs both builds side by side. script(frame) returns the held buttons for that frame.
-function compare(label, tx, ty, frames, script) {
-  const P = loadPrototype();
-  P.enemies.length = 0;   // movement only: no enemies in either build
-  const G = newGame();
+// opts.enemies: keep the room's enemies (with Math.random fixed at opts.random in both builds).
+function compare(label, tx, ty, frames, script, opts = {}) {
+  const withEnemies = !!opts.enemies, random = opts.random ?? 0.5;
+  const P = loadPrototype(withEnemies ? { random } : {});
+  if (!withEnemies) P.enemies.length = 0;   // movement only: no enemies in either build
+  const G = newGame(withEnemies ? { rng: () => random } : { enemies: false });
+  if (withEnemies) {
+    // Both builds made their enemies at the start; check they are the same.
+    assert.deepEqual(G.enemies.map(e => e.type), JSON.parse(JSON.stringify(P.enemies.map(e => TYPE[e.type]))));
+  }
   placeAt(P.pl, tx, ty); placeAt(G.player, tx, ty);
   for (let f = 0; f < frames; f++) {
     const held = script(f);
@@ -69,7 +79,13 @@ function compare(label, tx, ty, frames, script) {
     if (ha) for (const k of HOOK_FIELDS) {
       if (!Object.is(ha[k], hb[k])) assert.fail(`${label}: frame ${f + 1}, hook "${k}" is ${hb[k]} in the new build but ${ha[k]} in the prototype (held: ${held.join(' ') || 'nothing'})`);
     }
-    if (a.pullTo && JSON.stringify(a.pullTo) !== JSON.stringify(b.pullTo)) assert.fail(`${label}: frame ${f + 1}, pull-in target differs`);
+    if (a.pullTo) {   // a point, or an enemy (compared by which one it is)
+      const same = a.pullTo.e ? b.pullTo && P.enemies.indexOf(a.pullTo.e) === G.enemies.indexOf(b.pullTo.e)
+        : JSON.stringify(a.pullTo) === JSON.stringify(b.pullTo);
+      if (!same) assert.fail(`${label}: frame ${f + 1}, pull-in target differs`);
+    }
+    if (ha && ha.tgt && P.enemies.indexOf(ha.tgt) !== G.enemies.indexOf(hb.tgt)) assert.fail(`${label}: frame ${f + 1}, the hook holds a different enemy`);
+    if (!!a.held !== !!b.held || (a.held && P.enemies.indexOf(a.held) !== G.enemies.indexOf(b.held))) assert.fail(`${label}: frame ${f + 1}, grabbing a different enemy`);
     const say = what => assert.fail(`${label}: frame ${f + 1}, ${what} (held: ${held.join(' ') || 'nothing'}; state ${a.st})`);
     if (!a.atk !== !b.atk) say(`attack is ${b.atk ? b.atk.kind : 'none'} in the new build but ${a.atk ? a.atk.kind : 'none'} in the prototype`);
     if (a.atk) for (const k of ATK_FIELDS) if (!Object.is(a.atk[k], b.atk[k])) say(`attack "${k}" is ${b.atk[k]} in the new build but ${a.atk[k]} in the prototype`);
@@ -77,6 +93,11 @@ function compare(label, tx, ty, frames, script) {
     if (JSON.stringify(P.menu) !== JSON.stringify(G.menu)) say(`weapon menu is ${JSON.stringify(G.menu)} in the new build but ${JSON.stringify(P.menu)} in the prototype`);
     if (P.shots.length !== G.shots.length) say(`${G.shots.length} shots in the new build but ${P.shots.length} in the prototype`);
     P.shots.forEach((sa, i) => { for (const k of SHOT_FIELDS) if (!Object.is(sa[k], G.shots[i][k])) say(`shot ${i} "${k}" is ${G.shots[i][k]} in the new build but ${sa[k]} in the prototype`); });
+    if (withEnemies) P.enemies.forEach((ea, i) => {
+      const eb = G.enemies[i];
+      for (const k of ENEMY_FIELDS) if (!Object.is(ea[k], eb[k])) say(`${eb.type} ${i} "${k}" is ${eb[k]} in the new build but ${ea[k]} in the prototype (it is ${ea.st})`);
+      if (JSON.stringify(ea.hb) !== JSON.stringify(eb.hb)) say(`${eb.type} ${i} strike box differs`);
+    });
   }
 }
 
@@ -187,6 +208,43 @@ test('scripted combat moves match the prototype', () => {
   compare('weapon menu', 80, 29, 80, seq(['lb', 20], ['lb d', 1], ['lb', 3], ['', 10], ['rb', 3], ['', 3], ['rb', 20], ['rb u', 1], ['', 20]));
   // Any action cancels an attack's recovery; jump and dash out of it.
   compare('cancels', 80, 29, 120, seq(...tap('y', 7), ['a', 10], ['', 20], ...tap('y', 7), ['b', 10], ['', 20], ...tap('y', 7), ['x', 1], ['', 20]));
+});
+
+// Enemies: the whole room with its enemies, every button, Math.random fixed low and high so
+// both sides of every chance happen (the kicker's hop back, for one).
+const ENEMY_SPOTS = [['start', 4, 29], ['pit (first drone)', 104, 32], ['arena entrance', 126, 29], ['among the soldiers', 133, 29], ['by the heavy', 141, 29], ['by the fighter', 149, 29], ['by the kicker', 158, 29], ['arena ledge', 142, 24]];
+for (const [name, tx, ty] of ENEMY_SPOTS) {
+  for (const random of [0.3, 0.7]) {
+    test(`random play with the enemies matches the prototype: ${name}, random ${random}`, () => {
+      for (let seed = 1; seed <= 4; seed++) compare(`${name} (enemies, random ${random}), seed ${seed}`, tx, ty, 1500, fuzzScript(seed * 104729 + tx, COMBAT), { enemies: true, random });
+    });
+  }
+}
+
+test('standing still among the enemies matches the prototype (they attack)', () => {
+  for (const random of [0.3, 0.7]) for (const [, tx, ty] of ENEMY_SPOTS) compare(`idle at ${tx}`, tx, ty, 900, () => [], { enemies: true, random });
+});
+
+test('scripted fights match the prototype: grabs, throws, guard breaks, specials, block', () => {
+  const seq = (...parts) => {
+    const list = [];
+    for (const [b, n] of parts) for (let i = 0; i < n; i++) list.push(b ? b.split(' ') : []);
+    return f => list[f] || [];
+  };
+  const both = (label, tx, ty, frames, script) => { for (const random of [0.3, 0.7]) compare(`${label}, random ${random}`, tx, ty, frames, script, { enemies: true, random }); };
+  // Walk up to a soldier and grab it, then each follow-up.
+  for (const [what, follow] of [['overhead slam', 'y'], ['fling', 'l y'], ['ground slam', 'd y'], ['throw', 'r y'], ['wait-throw', '']])
+    both(`grab and ${what}`, 126, 29, 260, seq(['r', 70], ['r y', 1], ['', 4], [follow, 1], ['', 60], ['r', 40], ['y', 1], ['', 60]));
+  // Break the fighter's guard with sword moves, then punish.
+  both('guard break on the fighter', 146, 29, 400, seq(['r', 30], ['y', 30], ['', 10], ['y', 30], ['', 10], ['y a', 1], ['', 30], ['y', 1], ['', 6], ['y', 1], ['', 6], ['y', 1], ['', 6], ['y', 1], ['', 80], ['r', 60]));
+  // Specials and the plunging stab on the heavy; block its shockwave and jump it.
+  both('heavy', 138, 29, 400, seq(['r', 20], ['d', 2], ['d r', 2], ['r y', 1], ['', 30], ['lt', 80], ['a', 14], ['d y', 1], ['', 40], ['r', 2], ['d', 2], ['d r', 1], ['d r y', 1], ['', 80], ['lt', 60]));
+  // Shoot the drones and soldiers, charge shot through a row of them.
+  both('shooting the arena', 124, 29, 400, seq(['r', 30], ['x', 1], ['', 6], ['x', 1], ['', 6], ['u r x', 1], ['', 10], ['x', 60], ['', 20], ['lb', 2], ['', 2], ['x', 1], ['', 20], ['lb', 2], ['', 2], ['x', 1], ['', 60]));
+  // Grapple a soldier and a drone (yanked), and the fighter (pulled to it).
+  both('grapple enemies', 128, 29, 300, seq(['', 4], ['r rt', 20], ['', 40], ['u r rt', 20], ['', 40], ['r', 60], ['r rt', 20], ['', 60]));
+  // Get hit and quick-rise; tackle and air combo the kicker.
+  both('kicker', 154, 29, 400, seq(['r', 40], ['', 40], ['a', 1], ['', 30], ['b', 6], ['b y', 1], ['', 30], ['a', 8], ['a y', 1], ['a', 10], ['a y', 1], ['', 80]));
 });
 
 test('scripted moves match the prototype', () => {

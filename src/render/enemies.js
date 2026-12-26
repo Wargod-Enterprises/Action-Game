@@ -1,8 +1,9 @@
 import { ENEMIES } from '../config/enemies.js';
 
-// Enemy bodies, from the prototype. Drawn facing right around (0,0) = top centre, then mirrored.
+import { GUARDS } from '../config/moves.js';
+
+// Enemies, from the prototype. Drawn facing right around (0,0) = top centre, then mirrored.
 // e needs: type, w, h, face, st, aim (soldiers), antiAir, cd (drones), seed.
-// Step 5 adds health and guard bars, hurt, down and broken looks.
 
 function eLimb(g, pts, col, w) {
   g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round';
@@ -11,13 +12,52 @@ function eLimb(g, pts, col, w) {
   g.stroke();
 }
 
-export function drawEnemyBody(g, e, frame, walk = 0) {
+function colours(e, frame) {
   const c = Object.assign({}, ENEMIES[e.type].col);
   if (e.st === 'windup' && (frame >> 2) % 2) c.body = '#ffd54a';
+  if (e.st === 'broken') c.body = (frame >> 3) % 2 ? '#b98cff' : '#6c4aa0';
   if (e.flash > 0) { c.body = '#ffffff'; c.dark = '#ffffff'; c.limb = '#dddddd'; }
+  return c;
+}
+
+// An enemy in the running game: its pose, knocked down, recoiling, dazed after a guard
+// break, the red box where a strike lands, and its health (and guard) bars.
+export function drawEnemy(g, e, frame) {
+  const c = colours(e, frame);
+  const walk = e.onG && Math.abs(e.vx) > 0.1 ? Math.sin(frame * 0.3 + e.seed) : 0;
+  if (e.st === 'down') {   // lying flat
+    g.save(); g.translate(Math.round(e.x + e.w / 2), Math.round(e.y)); g.scale(e.face, 1);
+    g.fillStyle = c.dark; g.fillRect(-e.h / 2, e.h - 8, e.h, 8);
+    g.fillStyle = c.body; g.fillRect(-e.h / 2 + 4, e.h - 9, e.h * 0.55, 6);
+    g.restore(); drawEnemyBars(g, e); return;
+  }
+  drawBody(g, e, c, frame, walk, e.st === 'hurt' && !e.fly);
+  if (e.st === 'broken') {   // dazed stars
+    for (let k = 0; k < 3; k++) { const a = frame * 0.15 + k * 2.1; g.fillStyle = '#ffd54a'; g.fillRect(e.x + e.w / 2 + Math.cos(a) * 12 - 1.5, e.y - 18 + Math.sin(a) * 4, 3, 3); }
+  }
+  if (e.hb && e.st === 'strike') { g.fillStyle = '#ff5a5a44'; g.fillRect(e.hb.x, e.hb.y, e.hb.w, e.hb.h); }
+  drawEnemyBars(g, e);
+}
+
+function drawEnemyBars(g, e) {
+  const bar = (yOff, hgt, frac, col, pad) => {
+    g.fillStyle = '#000a'; g.fillRect(e.x - pad, e.y - yOff, e.w + pad * 2, hgt);
+    g.fillStyle = col; g.fillRect(e.x - pad, e.y - yOff, (e.w + pad * 2) * Math.max(0, Math.min(1, frac)), hgt);
+  };
+  if (GUARDS.includes(e.type)) { bar(14, 4, e.hp / e.max, '#c58bff', 6); bar(8, 3, e.gm / 100, '#9fd0ff', 6); }
+  else bar(6, 3, e.hp / e.max, e.type === 'heavy' ? '#cfd6e4' : '#ff9b4a', 2);
+}
+
+// Just the body (the editor draws placed enemies with this).
+export function drawEnemyBody(g, e, frame, walk = 0) {
+  drawBody(g, e, colours(e, frame), frame, walk, false);
+}
+
+function drawBody(g, e, c, frame, walk, recoil) {
   g.save();
   g.translate(Math.round(e.x + e.w / 2), Math.round(e.y));
   g.scale(e.face, 1);
+  if (recoil) { g.translate(0, e.h); g.rotate(-0.25); g.translate(0, -e.h); }   // knocked back
   if (e.type === 'drone') drawDrone(g, e, c, frame);
   else if (e.type === 'soldier') drawSoldier(g, e, c, walk);
   else if (e.type === 'heavy') drawHeavy(g, e, c, walk);
