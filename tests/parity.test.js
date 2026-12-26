@@ -35,7 +35,12 @@ test('placed enemies sit where the prototype puts them', () => {
 
 // The hero's state, compared every frame. The camera is deliberately not compared: the new
 // build has a Mega Man X style camera, the prototype snapped to the hero with a lookahead.
-const FIELDS = ['x', 'y', 'w', 'h', 'vx', 'vy', 'rx', 'ry', 'st', 'face', 'onG', 'crouch', 'dj', 'airDash', 'airSpec', 'dashJ', 'kick', 'coyote', 'wall', 'drop', 't', 'adx', 'ady', 'sticky', 'pullT'];
+const FIELDS = ['x', 'y', 'w', 'h', 'vx', 'vy', 'rx', 'ry', 'st', 'face', 'onG', 'crouch', 'dj', 'airDash', 'airSpec', 'dashJ', 'kick', 'coyote', 'wall', 'drop', 't', 'adx', 'ady', 'sticky', 'pullT',
+  // combat
+  'hp', 'inv', 'block', 'charge', 'shootT', 'aimx', 'aimy', 'sw', 'mw', 'combo', 'chain', 'queued', 'sk', 'yHold', 'lastY', 'lastA', 'airCount', 'hangGrace'];
+// The current attack's numbers, and every shot on screen.
+const ATK_FIELDS = ['kind', 'su', 'ac', 'rc', 'rng', 'dmg', 'gd', 'kx', 'ky', 'sword', 'down', 'on'];
+const SHOT_FIELDS = ['owner', 'x', 'y', 'vx', 'vy', 'life', 'grav', 'big', 'r', 'dmg', 'gd', 'pierce', 'col'];
 // The grapple hook, compared every frame too (null in both, or these all equal).
 const HOOK_FIELDS = ['x', 'y', 'vx', 'vy', 'd', 'st', 'len', 'surf', 'attF', 'top'];
 
@@ -49,11 +54,13 @@ function compare(label, tx, ty, frames, script) {
     const held = script(f);
     for (const b of BUTTONS) P.keys[b] = false;
     for (const b of held) P.keys[b] = true;
+    P.setMs((f + 1) * 1000 / 60);   // same 60 fps clock as the new build's tests
     P.update();
     update(G, stateOf(held));
     const a = P.pl, b = G.player;
     for (const k of FIELDS) {
-      if (!Object.is(a[k], b[k])) {
+      // (The prototype leaves hangGrace undefined until first used, which it treats as 0.)
+      if (!Object.is(k === 'hangGrace' ? a[k] ?? 0 : a[k], b[k])) {
         assert.fail(`${label}: frame ${f + 1}, "${k}" is ${b[k]} in the new build but ${a[k]} in the prototype (held: ${held.join(' ') || 'nothing'}; state ${a.st})`);
       }
     }
@@ -63,6 +70,13 @@ function compare(label, tx, ty, frames, script) {
       if (!Object.is(ha[k], hb[k])) assert.fail(`${label}: frame ${f + 1}, hook "${k}" is ${hb[k]} in the new build but ${ha[k]} in the prototype (held: ${held.join(' ') || 'nothing'})`);
     }
     if (a.pullTo && JSON.stringify(a.pullTo) !== JSON.stringify(b.pullTo)) assert.fail(`${label}: frame ${f + 1}, pull-in target differs`);
+    const say = what => assert.fail(`${label}: frame ${f + 1}, ${what} (held: ${held.join(' ') || 'nothing'}; state ${a.st})`);
+    if (!a.atk !== !b.atk) say(`attack is ${b.atk ? b.atk.kind : 'none'} in the new build but ${a.atk ? a.atk.kind : 'none'} in the prototype`);
+    if (a.atk) for (const k of ATK_FIELDS) if (!Object.is(a.atk[k], b.atk[k])) say(`attack "${k}" is ${b.atk[k]} in the new build but ${a.atk[k]} in the prototype`);
+    if (P.hitstop !== G.hitstop) say(`hit pause is ${G.hitstop} in the new build but ${P.hitstop} in the prototype`);
+    if (JSON.stringify(P.menu) !== JSON.stringify(G.menu)) say(`weapon menu is ${JSON.stringify(G.menu)} in the new build but ${JSON.stringify(P.menu)} in the prototype`);
+    if (P.shots.length !== G.shots.length) say(`${G.shots.length} shots in the new build but ${P.shots.length} in the prototype`);
+    P.shots.forEach((sa, i) => { for (const k of SHOT_FIELDS) if (!Object.is(sa[k], G.shots[i][k])) say(`shot ${i} "${k}" is ${G.shots[i][k]} in the new build but ${sa[k]} in the prototype`); });
   }
 }
 
@@ -128,6 +142,51 @@ test('scripted grapple moves match the prototype', () => {
   compare('wall to rope', 14, 29, 220, seq(['r u', 40], ['r u rt', 10], ['rt', 60], ['rt l', 30], ['', 40]));
   // Up and Down change the rope length while swinging.
   compare('rope length', 110, 32, 260, seq(['', 4], ['u rt', 30], ['u rt', 40], ['d rt', 60], ['l rt', 40], ['', 40]));
+});
+
+// Combat: every combat button in the random runs too.
+const COMBAT = ['l', 'r', 'u', 'd', 'a', 'b', 'x', 'y', 'lt', 'rt', 'lb', 'rb'];
+for (const [name, tx, ty] of GRAPPLE_SPOTS) {
+  test(`random play with every button matches the prototype: ${name}`, () => {
+    for (let seed = 1; seed <= 6; seed++) compare(`${name} (all buttons), seed ${seed}`, tx, ty, 1200, fuzzScript(seed * 7919 + tx, COMBAT));
+  });
+}
+
+test('scripted combat moves match the prototype', () => {
+  const seq = (...parts) => {
+    const list = [];
+    for (const [b, n] of parts) for (let i = 0; i < n; i++) list.push(b ? b.split(' ') : []);
+    return f => list[f] || [];
+  };
+  const tap = (b, gap = 2) => [[b, 1], ['', gap]];
+  // 4-hit combo (the 4th is the sword slash), mashed and with remembered presses.
+  compare('4-hit combo', 80, 29, 120, seq(...tap('y'), ...tap('y'), ...tap('y'), ...tap('y'), ...tap('y', 8), ...tap('y', 8), ...tap('y', 8), ...tap('y', 8), ['', 40]));
+  // Hold Y, release: the draw-and-cut. Y + A together: the whirlwind (ground and air).
+  compare('draw-and-cut', 80, 29, 90, seq(['y', 30], ['', 50]));
+  compare('whirlwind', 80, 29, 120, seq(['y a', 1], ['', 40], ['a', 6], ['a y', 1], ['', 60]));
+  // Launcher, sweep, shoulder tackle, crawl jab.
+  compare('launcher and sweep', 80, 29, 120, seq(['u y', 1], ['u', 30], ['d', 2], ['d y', 1], ['d', 40]));
+  compare('shoulder tackle', 80, 29, 80, seq(['b', 6], ['b y', 1], ['', 60]));
+  compare('crawl jab', 44, 29, 120, seq(['d', 3], ['d b', 2], ['d', 30], ['d y', 1], ['d', 10], ['d y', 1], ['d', 40]));
+  // Air combo (two hits), plunging stab.
+  compare('air combo', 80, 29, 90, seq(['a', 8], ['a y', 1], ['a', 10], ['a y', 1], ['', 60]));
+  compare('plunging stab', 80, 29, 90, seq(['a', 12], ['d y', 1], ['d', 60]));
+  // Specials: rush kick (down, down-forward, forward + Y) and rising slash (forward, down, down-forward + Y), ground and air.
+  compare('rush kick', 80, 29, 80, seq(['d', 2], ['d r', 2], ['r', 1], ['r y', 1], ['', 50]));
+  compare('rising slash', 80, 29, 90, seq(['r', 2], ['d', 2], ['d r', 1], ['d r y', 1], ['', 70]));
+  compare('air rush kick', 80, 29, 90, seq(['a', 10], ['d', 2], ['d r', 2], ['r y', 1], ['', 60]));
+  // Kicks hanging from the ceiling, swinging on the rope and climbing.
+  compare('hang kicks', 8, 29, 120, seq(['a u', 25], ['u', 5], ['u y', 1], ['u', 20], ['d y', 1], ['d', 4], ['u', 30], ['', 30]));
+  compare('rope kick', 51, 15, 120, seq(['u rt', 14], ['rt r', 10], ['rt y', 1], ['rt', 20], ['rt d y', 1], ['rt', 30], ['', 30]));
+  compare('wall kick-out', 14, 29, 120, seq(['r u', 30], ['r y', 1], ['r', 30], ['', 30]));
+  // Block standing, crouched, in the air; blocking ends a dash.
+  compare('block', 80, 29, 120, seq(['lt', 10], ['lt r', 20], ['lt d', 10], ['lt a', 20], ['b', 3], ['b lt', 5], ['', 30]));
+  // Shots: 8-way, spread and arc (tap LB), charge shot; the 4-shot limit.
+  compare('shooting', 80, 29, 160, seq(...tap('x'), ...tap('x'), ...tap('x'), ...tap('x'), ...tap('x'), ['u r', 2], ['u r x', 1], ['', 2], ['lb', 2], ['', 2], ['x', 1], ['', 2], ['lb', 2], ['', 2], ['x', 1], ['', 30], ['x', 50], ['', 50]));
+  // Hold LB for the paused menu, Down to choose, release.
+  compare('weapon menu', 80, 29, 80, seq(['lb', 20], ['lb d', 1], ['lb', 3], ['', 10], ['rb', 3], ['', 3], ['rb', 20], ['rb u', 1], ['', 20]));
+  // Any action cancels an attack's recovery; jump and dash out of it.
+  compare('cancels', 80, 29, 120, seq(...tap('y', 7), ['a', 10], ['', 20], ...tap('y', 7), ['b', 10], ['', 20], ...tap('y', 7), ['x', 1], ['', 20]));
 });
 
 test('scripted moves match the prototype', () => {

@@ -1,8 +1,15 @@
-import { STAND_H, CROUCH_H, LOW_H, TAP_FRAMES, COYOTE_FRAMES } from '../config/constants.js';
+import { STAND_H, CROUCH_H, LOW_H, TAP_FRAMES, COYOTE_FRAMES, CHARGE_FULL, HEAVY_HOLD } from '../config/constants.js';
 import { blocked, moveX, moveY, oneWayUnder } from '../world/collision.js';
 import { createPlayer, pcx, setHeight, canStand, standUp, refreshAir, newHits, wallSide, ceilingAbove, hookAttached } from './player.js';
 import { updateClimb, updateHang } from './walls.js';
 import { fireHook, updateSwing, updatePullIn } from './grapple.js';
+import {
+  startAttack, endAttack, attackRecovering, anchored, onMelee, playerHitboxes, startPower,
+  updateAttack, updateDive, updateSpecial, updateGrab, updatePower, updateHurt,
+} from './attack.js';
+import { aimDir, fire } from '../combat/shots.js';
+import { hitEnemy } from '../combat/damage.js';
+import { overlap } from '../core/math.js';
 import { spark, dashEnergy } from '../effects/particles.js';
 
 // Movement follows Mega Man X precision: no input buffering, no auto-help.
@@ -90,6 +97,7 @@ export function updatePlayer(G) {
   if (pl.shootT > 0) pl.shootT--;
   if (pl.kick > 0) pl.kick--;
   if (pl.drop > 0) pl.drop--;
+  if (I.held('x')) { const [ax, ay] = aimDir(G, h, v); pl.aimx = ax; pl.aimy = ay; }
 
   // Dashes only start on the frame of the press (no buffering), like Mega Man X.
   const { tapDir, tapUp, tapDown } = readTaps(G);
@@ -101,9 +109,27 @@ export function updatePlayer(G) {
   else if (pl.coyote > 0) pl.coyote--;
   pl.wall = wallSide(G);
 
-  // Step 4 (combat) adds here: attack-recovery cancel, block and shooting.
+  // Any action cancels the recovery of a melee attack.
+  if (attackRecovering(pl) && !pl.queued && (h || v !== 0 || I.pressed('a') || I.pressed('b') || I.pressed('x') || I.held('lt') || I.pressed('rt'))) endAttack(G);
+  pl.block = I.held('lt') && ['normal', 'dash', 'crawl'].includes(pl.st);
+  if (pl.block && pl.st === 'dash') pl.st = 'normal';
+
+  // Shooting: press fires, holding charges, releasing a full charge fires the charge shot.
+  const canShoot = !pl.block && ['normal', 'dash', 'airdash', 'climb', 'swing', 'pullin', 'crawl', 'hang'].includes(pl.st);
+  if (I.pressed('x') && canShoot) fire(G, h, v, false);
+  if (I.held('x') && canShoot) pl.charge++;
+  else if (!I.held('x')) { if (pl.charge >= CHARGE_FULL && canShoot) fire(G, h, v, true); pl.charge = 0; }
+
   if (I.pressed('rt') && G.cfg.grapple && !G.hook && !['grab', 'hurt', 'slide', 'crawl'].includes(pl.st)) fireHook(G, h, v);
-  // Step 4 adds here: whirlwind, melee and the draw-and-cut hold.
+  // Sword whirlwind: Melee + Jump pressed together (within a few frames).
+  if (I.pressed('y')) pl.lastY = G.frame;
+  if (I.pressed('a')) pl.lastA = G.frame;
+  const together = (I.pressed('y') || I.pressed('a')) && Math.abs(pl.lastY - pl.lastA) <= 3;
+  if (together && !pl.block && ['normal', 'dash', 'airdash', 'atk'].includes(pl.st)) { pl.lastY = pl.lastA = -99; startPower(G); }
+  else if (I.pressed('y')) onMelee(G, h, v);
+  // Draw-and-cut: hold Melee, then let go.
+  if (I.released('y') && pl.yHold >= HEAVY_HOLD && pl.onG && (pl.st === 'normal' || attackRecovering(pl))) { if (pl.st === 'atk') endAttack(G); startAttack(G, 'heavy'); }
+  pl.yHold = I.held('y') && pl.st !== 'grab' ? pl.yHold + 1 : 0;
 
   switch (pl.st) {
     case 'normal': updateNormal(G, h, v, tapUp, tapDown); break;
@@ -113,12 +139,31 @@ export function updatePlayer(G) {
     case 'crawl': updateCrawl(G, h); break;
     case 'climb': updateClimb(G, h, v); break;
     case 'hang': updateHang(G, h, v); break;
+    case 'atk': updateAttack(G, h); break;
+    case 'dive': updateDive(G); break;
+    case 'special': updateSpecial(G); break;
+    case 'grab': updateGrab(G); break;
+    case 'hurt': updateHurt(G); break;
+    case 'power': updatePower(G); break;
     case 'swing': updateSwing(G, h, v); break;
     case 'pullin': updatePullIn(G); break;
   }
 
-  if (hookAttached(G) && !['swing', 'pullin', 'climb', 'hang'].includes(pl.st)) G.hook = null;
-  if (pl.y > G.level.pixelHeight) G.player = createPlayer(G.level);   // fell out of the level
+  // The hero's attacks against enemies.
+  const me = G.player;
+  for (const b of playerHitboxes(G)) {
+    for (const e of G.enemies) {
+      if (e.dead || me.hit.has(e) || e.st === 'held' || !overlap(b.r, e)) continue;
+      me.hit.add(e);
+      const ex = e.x + e.w / 2, side = Math.sign(ex - pcx(me) || 1);
+      const a = b.radial ? Object.assign({}, b.a, { kx: side * b.a.kx }) : b.a;
+      const res = hitEnemy(G, e, a, b.radial ? ex - Math.sign(ex - pcx(me)) * 10 : pcx(me));
+      if (res !== 'none' && !me.onG) { me.airSpec = true; me.airDash = true; }   // hitting something in the air refreshes
+      if (b.dive) { me.st = 'normal'; me.vy = -6.5; }                           // the plunging stab bounces off enemies
+    }
+  }
+  if (hookAttached(G) && !['swing', 'pullin', 'climb', 'hang'].includes(G.player.st) && !(G.player.st === 'atk' && anchored(G.player))) G.hook = null;
+  if (G.player.y > G.level.pixelHeight) G.player = createPlayer(G.level);   // fell out of the level
 }
 
 export function updateNormal(G, h, v, tapUp, tapDown) {

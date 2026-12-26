@@ -30,7 +30,7 @@ kbd{font:500 12px "Chakra Petch",sans-serif;background:light-dark(#eef0f4,#262b3
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 
-<header class="top"><h1>Movement and grapple test room</h1><p>Click the game, then play with a controller or the keyboard. This is the rebuild in progress: movement and the grapple so far. Tune the numbers below while you play.</p></header>
+<header class="top"><h1>Movement and combat test room</h1><p>Click the game, then play with a controller or the keyboard. This is the rebuild in progress: everything but the enemies so far. Tune the numbers below while you play.</p></header>
 <section class="stage"><div class="housing">
 <canvas id="game" width="960" height="544" tabindex="0" aria-label="Playable test room"></canvas>
 <div class="status"><span id="padStatus">No controller detected: press any button on it, or use the keyboard</span></div>
@@ -38,14 +38,18 @@ kbd{font:500 12px "Chakra Petch",sans-serif;background:light-dark(#eef0f4,#262b3
 
 <section class="board">
 <div class="card">
-<h2>Controls (working now)</h2>
+<h2>Controls</h2>
 <table>
 <thead><tr><th>Controller</th><th>Keyboard</th><th>Does</th></tr></thead>
 <tbody>
-<tr><td class="pad">D-pad / stick</td><td><kbd>Arrows</kbd></td><td>Move. Down crouches.</td></tr>
-<tr><td class="pad">A</td><td><kbd>Z</kbd></td><td>Jump. Again in the air: double jump. On a wall: wall kick.</td></tr>
-<tr><td class="pad">B</td><td><kbd>C</kbd></td><td>Dash. Hold a direction in the air to air dash that way.</td></tr>
+<tr><td class="pad">D-pad / stick</td><td><kbd>Arrows</kbd></td><td>Move and aim. Down crouches.</td></tr>
+<tr><td class="pad">A</td><td><kbd>Z</kbd></td><td>Jump. Press again in the air to double jump. On a wall: wall kick.</td></tr>
+<tr><td class="pad">B</td><td><kbd>C</kbd></td><td>Dash. Hold a direction in the air to dash that way.</td></tr>
+<tr><td class="pad">X</td><td><kbd>X</kbd></td><td>Shoot. Hold to charge. Works while crawling.</td></tr>
+<tr><td class="pad">Y</td><td><kbd>V</kbd></td><td>Melee. Up or Down changes the attack. Works while crawling.</td></tr>
+<tr><td class="pad">LT</td><td><kbd>A</kbd></td><td>Block. Works while crouching and crawling.</td></tr>
 <tr><td class="pad">RT</td><td><kbd>S</kbd></td><td>Grapple. Hold to throw it farther. Let go right after it hooks to pull in; keep holding to swing.</td></tr>
+<tr><td class="pad">LB / RB</td><td><kbd>Q</kbd> / <kbd>W</kbd></td><td>Switch shot / melee weapon. Hold for the menu.</td></tr>
 </tbody></table>
 <h2 style="margin-top:16px">Moves</h2>
 <table>
@@ -55,11 +59,20 @@ kbd{font:500 12px "Chakra Petch",sans-serif;background:light-dark(#eef0f4,#262b3
 <tr><td>Down + B</td><td>Slide, then crawl in low spaces</td></tr>
 <tr><td>Down + A</td><td>Drop through a platform</td></tr>
 <tr><td>Up + toward a wall</td><td>Climb</td></tr>
-<tr><td>Up under a ceiling</td><td>Hang and move along it</td></tr>
-<tr><td>RT, aimed with the stick or d-pad</td><td>Grapple: sticks to any surface. Up and Down change the rope length while swinging; Jump lets go</td></tr>
-<tr><td>Hold toward a wall or ceiling as you arrive</td><td>Stay on it. Keep holding RT on a wall or ceiling to hang from the rope when you let go</td></tr>
+<tr><td>Up under a ceiling</td><td>Hang. Melee kicks while hanging (Down + Melee kicks below).</td></tr>
+<tr><td>Melee on a wall or grapple</td><td>Wall: kick out away from the wall. Grapple: kick while swinging (Down + Melee kicks below).</td></tr>
+<tr><td>Toward + Y, up close</td><td>Grab. Then Y: overhead slam. Away + Y: fling behind. Down + Y: ground slam. Toward + Y or wait: throw</td></tr>
+<tr><td>Y, Y, Y, Y</td><td>4-hit combo (the 4th hit is a sword slash)</td></tr>
+<tr><td>Hold Y, release</td><td>Sword draw-and-cut (hand goes to the hilt while you hold)</td></tr>
+<tr><td>Y + A together</td><td>Sword whirlwind (hits all around you)</td></tr>
+<tr><td>Dash, then Y</td><td>Shoulder tackle (knocks back and down)</td></tr>
+<tr><td>A, then Y, Y</td><td>Air combo: punch, then a downward sword slash (2 hits per jump)</td></tr>
+<tr><td>Down + Y in the air</td><td>Plunging sword stab (bounces off enemies)</td></tr>
+<tr><td>A as you get hit</td><td>Quick-rise</td></tr>
+<tr><td><kbd>↓ ↘ →</kbd> + Y</td><td>Rush kick</td></tr>
+<tr><td><kbd>→ ↓ ↘</kbd> + Y</td><td>Rising sword slash</td></tr>
 </tbody></table>
-<p class="note">You can still change the grapple's direction for a moment right after throwing.</p>
+<p class="note">Aim the grapple with the stick for any angle, or the d-pad for 8 directions. You can still change direction for a moment right after firing. Grapple sticks anywhere. Hold toward the surface when you arrive to stay on it. Jump to let go.</p>
 </div>
 
 <div class="card">
@@ -71,10 +84,10 @@ kbd{font:500 12px "Chakra Petch",sans-serif;background:light-dark(#eef0f4,#262b3
 <li class="done">Level editor (a Windows desktop program)</li>
 <li class="done">Camera like Mega Man X</li>
 <li class="done">Grapple</li>
-<li>Combat: block, shooting, melee, sword, grabs, specials, hit pause, energy levels</li>
+<li class="done">Combat: block, shooting, melee, sword, grabs, specials, hit pause, energy levels</li>
 <li>Enemies</li>
 </ol>
-<p class="note">The enemies in the room are placed already; they come to life in a later step. Movement and the grapple match the original test room exactly, checked frame by frame by automated tests.</p>
+<p class="note">The enemies in the room are placed already; they come to life in the next step, and grabs and hits need them. Movement, the grapple and combat match the original test room exactly, checked frame by frame by automated tests.</p>
 </div>
 </section>
 

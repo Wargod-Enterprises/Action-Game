@@ -3,15 +3,18 @@ import { makeRng } from './core/rng.js';
 import { createPlayer } from './player/player.js';
 import { updatePlayer } from './player/movement.js';
 import { updateHook } from './player/grapple.js';
+import { weaponSwitch, menuInput } from './combat/weapons.js';
+import { updateShots } from './combat/shots.js';
 import { updateParticles } from './effects/particles.js';
 import { snapCamera, updateCamera } from './world/camera.js';
 import { setupDoors, checkDoors, updateDoorSequence } from './world/doors.js';
 
 // One running game: settings, level, hero and effects. Everything the update touches
 // lives here (no globals), so tests can run several games side by side.
-export function createGame({ level, cfg, fxSeed = 1 }) {
+// clock: milliseconds, for the LB/RB tap-or-hold time (tests pass a frame-based one).
+export function createGame({ level, cfg, fxSeed = 1, clock = () => performance.now() }) {
   const G = {
-    cfg, level,
+    cfg, level, clock, holdStart: { lb: -1, rb: -1 },
     input: new Input(),
     frame: 0, hitstop: 0, camX: 0, camY: 0, camPlayer: null, doors: [], doorSeq: null,
     player: null, hook: null, enemies: [], shots: [], menu: null,
@@ -33,6 +36,7 @@ export function resetRoom(G) {
 
 // One update (1/60 second). `state` is this frame's buttons from readDevices().
 // Same order as the prototype: input, hit pause, weapons menu, hero, grapple, enemies, shots.
+// (Doors, which the prototype doesn't have, wait while one is being passed.)
 export function update(G, state) {
   G.frame++;
   G.input.begin(state);
@@ -40,10 +44,12 @@ export function update(G, state) {
   // Passing through a door: the rest of the game waits while it opens, the hero walks
   // through with the camera scrolling, and it closes.
   if (G.doorSeq) { updateDoorSequence(G); updateParticles(G); G.input.end(); return; }
-  // Step 4 adds weapon switching and the paused weapon menu here.
+  weaponSwitch(G);
+  if (G.menu) { menuInput(G); G.input.end(); return; }   // the weapon menu pauses the game
   updatePlayer(G);
   updateHook(G);
-  // Step 5 adds the enemies here, step 4 the shots.
+  // Step 5 adds the enemies here.
+  updateShots(G);
   checkDoors(G);
   updateParticles(G);
   // Camera, Mega Man X style (the prototype's camera snapped to the hero with a 60 px

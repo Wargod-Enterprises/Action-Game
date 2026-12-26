@@ -34,18 +34,22 @@ export function loadPrototype({ fixes = true } = {}) {
 globalThis.__P = {
   get pl() { return pl; }, get enemies() { return enemies; }, get hk() { return hk; },
   get frame() { return frame; }, get cfg() { return cfg; },
+  get shots() { return shots; }, get hitstop() { return hitstop; }, get menu() { return menu; },
   keys, map, hooks, signs, SPAWNS, update, resetRoom,
 };
 ` + code.slice(end);
-  const sandbox = {
+  let sandbox;
+  sandbox = {
     document: { getElementById: () => stubElement(), querySelectorAll: () => [] },
     localStorage: { getItem: () => null, setItem() {} },
     navigator: { getGamepads: () => [] },
-    performance: { now: () => 0 },
+    // The prototype times LB/RB holds with performance.now(); tests set __ms each frame.
+    performance: { now: () => sandbox.__ms || 0 },
     requestAnimationFrame() {}, addEventListener() {}, setTimeout() {},
     console,
   };
   vm.createContext(sandbox);
   vm.runInContext(code, sandbox);
+  sandbox.__P.setMs = ms => { sandbox.__ms = ms; };
   return sandbox.__P;
 }

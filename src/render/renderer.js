@@ -1,6 +1,6 @@
 import { drawBackground, drawLevel, drawEffects, drawHitboxes } from './world.js';
 import { drawHero } from './hero.js';
-import { drawHUD } from './hud.js';
+import { drawHUD, drawMenu } from './hud.js';
 import { drawHook } from '../player/grapple.js';
 
 // Draws one picture of the game. Reads the game state, never changes it.
@@ -14,4 +14,5 @@ export function draw(g, G) {
   if (G.cfg.hitboxes) drawHitboxes(g, G);
   g.restore();
   drawHUD(g, G);
+  if (G.menu) drawMenu(g, G);
 }

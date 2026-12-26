@@ -117,7 +117,8 @@ Then: levels with spaced-out encounters, ability unlocks and progression.
 - [x] Camera like Mega Man Maker (12/06/2026), then replaced by the Mega Man X camera.
 - [x] Camera like Mega Man X, desktop editor, Windows installer on Releases, tuning board with camera speed, fonts shipped for offline use (12/21/2026).
 - [x] Step 3 (12/26/2026): grapple. Throw, re-aim, pull in, swing, rope length, sticking to walls, ceilings and platforms, hanging from the rope, and the enemy pulls (ready for step 5). Parity tests compare the hook every frame too, with RT in the random runs and scripted moves for each grapple rule.
-- [ ] Step 4: combat.
+- [x] Step 4 (12/26/2026): combat. Block, shooting (Shot, Spread, Arc, charge shot), melee (4-hit combo, launcher, sweep, shoulder tackle, air combo, crawl jab, kicks while hanging, swinging and climbing), the sword moves (combo finisher, downward air slash, draw-and-cut, whirlwind, plunging stab, rising slash), specials, grabs and throws, quick-rise, hit pause, energy levels, weapon switching and the paused menu, the HUD weapon names and every combat pose. Parity tests cover every button in random play plus scripted moves for each attack. Hits, grabs and guards need enemies, so they are checked against the prototype in step 5.
+- [ ] Step 5: enemies.
 
 ## Fixes made on purpose
 Changes from the prototype that David asked for. The prototype file stays unchanged; the parity tests apply the same fixes to it (`tests/prototype.js`) and check everything else still matches.

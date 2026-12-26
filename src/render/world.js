@@ -1,6 +1,9 @@
 import { T, VW, VH } from '../config/constants.js';
 import { SOLID, PLATFORM } from '../world/level.js';
 import { drawDoor } from './doors.js';
+import { tierOf, tierSize } from '../config/tiers.js';
+import { crackle } from './energy.js';
+import { playerHitboxes } from '../player/attack.js';
 
 // Night city backdrop with parallax, built once per level width (same seed as the prototype).
 const cityCache = new Map();
@@ -60,8 +63,21 @@ export function drawHookPoint(g, x, y) {
   g.fillStyle = '#1d3b4a'; g.beginPath(); g.arc(x, y, 4, 0, 6.28); g.fill();
 }
 
-// Sparks and pop-up words.
+// Shots (coloured by energy level), sparks and pop-up words.
 export function drawEffects(g, G) {
+  const t = tierOf(G.cfg), size = tierSize(G.cfg);
+  for (const s of G.shots) {
+    if (s.owner === 'p') {   // the hero's shots
+      const glow = s.big ? t.bigGlow : t.shotGlow, r = s.r * size;
+      if (glow) { g.fillStyle = glow; g.beginPath(); g.arc(s.x, s.y, r * 1.8, 0, 6.28); g.fill(); }
+      g.fillStyle = s.big ? t.big : t.shot; g.beginPath(); g.arc(s.x, s.y, r, 0, 6.28); g.fill();
+      if (s.big || glow) { g.fillStyle = '#fff'; g.beginPath(); g.arc(s.x, s.y, r * 0.5, 0, 6.28); g.fill(); }
+      if (s.big) crackle(g, G, s.x, s.y, 18 * size, 3); else if (G.frame % 3 === 0) crackle(g, G, s.x, s.y, 7 * size, 1);
+    } else if (s.wave) {   // shockwave rolling along the floor
+      g.fillStyle = '#ffb03a88'; g.beginPath(); g.ellipse(s.x, s.y + 2, 10, 7 + Math.sin(G.frame * 0.6) * 2, 0, Math.PI, 0); g.fill();
+      g.fillStyle = '#fff1d6'; g.fillRect(s.x - 4, s.y + 1, 8, 2);
+    } else { g.fillStyle = s.col; g.beginPath(); g.arc(s.x, s.y, s.r, 0, 6.28); g.fill(); }
+  }
   for (const p of G.fx.parts) { g.globalAlpha = Math.min(1, p.life / 12); g.fillStyle = p.col; g.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }
   g.globalAlpha = 1;
   g.textAlign = 'center'; g.font = '700 14px "Chakra Petch",sans-serif';
@@ -77,4 +93,10 @@ export function drawHitboxes(g, G) {
   const pl = G.player;
   g.lineWidth = 1;
   g.strokeStyle = '#4dff88'; g.strokeRect(pl.x + 0.5, pl.y + 0.5, pl.w, pl.h);
+  g.strokeStyle = '#ffdd33'; for (const b of playerHitboxes(G)) g.strokeRect(b.r.x, b.r.y, b.r.w, b.r.h);
+  for (const e of G.enemies) {
+    if (e.dead) continue;
+    g.strokeStyle = '#ff6b6b'; g.strokeRect(e.x + 0.5, e.y + 0.5, e.w, e.h);
+    if (e.hb) { g.strokeStyle = '#ff2d2d'; g.strokeRect(e.hb.x, e.hb.y, e.hb.w, e.hb.h); }
+  }
 }

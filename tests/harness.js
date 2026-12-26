@@ -10,8 +10,13 @@ export function loadLevel(name = 'test-room') {
   return Level.fromJSON(JSON.parse(readFileSync(new URL(`../levels/${name}.json`, import.meta.url), 'utf8')));
 }
 
+// The game clock runs at exactly 60 frames a second, like the prototype's in the parity tests.
+export const frameClock = G => () => G.frame * 1000 / 60;
 export function newGame(opts = {}) {
-  return createGame({ level: opts.level || loadLevel(), cfg: Object.assign({}, DEFAULTS, opts.cfg || {}) });
+  const box = {};
+  const G = createGame({ level: opts.level || loadLevel(), cfg: Object.assign({}, DEFAULTS, opts.cfg || {}), clock: () => box.G ? box.G.frame * 1000 / 60 : 0 });
+  box.G = G;
+  return G;
 }
 
 // buttons: a string or array of held buttons, e.g. 'r a' or ['r', 'a'].
