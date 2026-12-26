@@ -91,7 +91,7 @@ A page for building levels by clicking, and testing them instantly.
 - **Per-object settings:** select an object to open its settings: a soldier's aim, a sign's text, and so on. The level itself has a name and a size (add or remove rows and columns).
 - **Saving (desktop app):** levels are kept in `Documents\Megametroidvania\Levels` (the test room is copied there on first run). Open, Save and Save As work like any Windows program and start in that folder; Ctrl+S, Ctrl+Shift+S, Ctrl+O and Ctrl+N work too. The window title shows the file, with a * while there are unsaved changes. The current work is also kept by the app, so closing it loses nothing; next time it opens where you left off. To add a level to the repo, upload its file to `levels/` on GitHub (or send it to Claude).
 - **In a browser** (for working on the code): the same editor page saves into a picked folder in Chrome or Edge, or downloads the file.
-- Enemies and grapple points can be placed from the start; they act once their build steps are done.
+- Grapple points work in play mode; enemies can be placed now and act once step 5 is done.
 
 ---
 
@@ -116,7 +116,8 @@ Then: levels with spaced-out encounters, ability unlocks and progression.
 - [x] Step 2 (12/06/2026): level editor at `editor.html`, public on the Pages site. Palette of blocks, platforms, eraser, all five enemies, grapple point, start point and signs; click to place, drag to paint, right-click to erase, undo and redo; Tab or the controller's View button plays from the mouse spot and back; settings for soldiers' aim and sign text; level name and size; save to a folder (Chrome, Edge), download, open, and a working copy kept in the browser. The game camera now also scrolls up and down for levels taller than the screen.
 - [x] Camera like Mega Man Maker (12/06/2026), then replaced by the Mega Man X camera.
 - [x] Camera like Mega Man X, desktop editor, Windows installer on Releases, tuning board with camera speed, fonts shipped for offline use (12/21/2026).
-- [ ] Step 3: grapple.
+- [x] Step 3 (12/26/2026): grapple. Throw, re-aim, pull in, swing, rope length, sticking to walls, ceilings and platforms, hanging from the rope, and the enemy pulls (ready for step 5). Parity tests compare the hook every frame too, with RT in the random runs and scripted moves for each grapple rule.
+- [ ] Step 4: combat.
 
 ## Fixes made on purpose
 Changes from the prototype that David asked for. The prototype file stays unchanged; the parity tests apply the same fixes to it (`tests/prototype.js`) and check everything else still matches.

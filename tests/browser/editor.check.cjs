@@ -150,6 +150,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
     assert.equal(await p.$('a[href="editor.html"]'), null);
     await p.click('#game');
     await p.keyboard.down('ArrowRight'); await p.waitForTimeout(300); await p.keyboard.up('ArrowRight');
+    await p.keyboard.down('ArrowUp'); await p.keyboard.down('KeyS'); await p.waitForTimeout(600);   // grapple
+    await p.keyboard.up('KeyS'); await p.keyboard.up('ArrowUp'); await p.waitForTimeout(300);
   });
   await check('no errors on either page', async () => assert.deepEqual(errs, []));
   console.log(`\n${passed} checks passed. Screenshots: ${OUT}`);

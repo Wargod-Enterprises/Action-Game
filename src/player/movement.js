@@ -2,6 +2,7 @@ import { STAND_H, CROUCH_H, LOW_H, TAP_FRAMES, COYOTE_FRAMES } from '../config/c
 import { blocked, moveX, moveY, oneWayUnder } from '../world/collision.js';
 import { createPlayer, pcx, setHeight, canStand, standUp, refreshAir, newHits, wallSide, ceilingAbove, hookAttached } from './player.js';
 import { updateClimb, updateHang } from './walls.js';
+import { fireHook, updateSwing, updatePullIn } from './grapple.js';
 import { spark, dashEnergy } from '../effects/particles.js';
 
 // Movement follows Mega Man X precision: no input buffering, no auto-help.
@@ -100,8 +101,9 @@ export function updatePlayer(G) {
   else if (pl.coyote > 0) pl.coyote--;
   pl.wall = wallSide(G);
 
-  // Step 4 (combat) adds here: attack-recovery cancel, block, shooting, grapple throw,
-  // whirlwind, melee and the draw-and-cut hold.
+  // Step 4 (combat) adds here: attack-recovery cancel, block and shooting.
+  if (I.pressed('rt') && G.cfg.grapple && !G.hook && !['grab', 'hurt', 'slide', 'crawl'].includes(pl.st)) fireHook(G, h, v);
+  // Step 4 adds here: whirlwind, melee and the draw-and-cut hold.
 
   switch (pl.st) {
     case 'normal': updateNormal(G, h, v, tapUp, tapDown); break;
@@ -111,6 +113,8 @@ export function updatePlayer(G) {
     case 'crawl': updateCrawl(G, h); break;
     case 'climb': updateClimb(G, h, v); break;
     case 'hang': updateHang(G, h, v); break;
+    case 'swing': updateSwing(G, h, v); break;
+    case 'pullin': updatePullIn(G); break;
   }
 
   if (hookAttached(G) && !['swing', 'pullin', 'climb', 'hang'].includes(pl.st)) G.hook = null;

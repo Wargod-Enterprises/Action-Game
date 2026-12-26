@@ -2,6 +2,7 @@ import { Input } from './input/input.js';
 import { makeRng } from './core/rng.js';
 import { createPlayer } from './player/player.js';
 import { updatePlayer } from './player/movement.js';
+import { updateHook } from './player/grapple.js';
 import { updateParticles } from './effects/particles.js';
 import { snapCamera, updateCamera } from './world/camera.js';
 import { setupDoors, checkDoors, updateDoorSequence } from './world/doors.js';
@@ -23,6 +24,7 @@ export function createGame({ level, cfg, fxSeed = 1 }) {
 export function resetRoom(G) {
   G.player = createPlayer(G.level);
   G.hook = null; G.enemies = []; G.shots = [];
+  G.hookPoints = G.level.hooks;   // grapple points, in pixels
   G.fx.parts = []; G.fx.pops = [];
   G.hitstop = 0; G.menu = null;
   setupDoors(G);
@@ -40,7 +42,8 @@ export function update(G, state) {
   if (G.doorSeq) { updateDoorSequence(G); updateParticles(G); G.input.end(); return; }
   // Step 4 adds weapon switching and the paused weapon menu here.
   updatePlayer(G);
-  // Step 3 adds the grapple, step 5 the enemies, step 4 the shots.
+  updateHook(G);
+  // Step 5 adds the enemies here, step 4 the shots.
   checkDoors(G);
   updateParticles(G);
   // Camera, Mega Man X style (the prototype's camera snapped to the hero with a 60 px

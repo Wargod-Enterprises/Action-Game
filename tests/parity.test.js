@@ -35,7 +35,9 @@ test('placed enemies sit where the prototype puts them', () => {
 
 // The hero's state, compared every frame. The camera is deliberately not compared: the new
 // build has a Mega Man X style camera, the prototype snapped to the hero with a lookahead.
-const FIELDS = ['x', 'y', 'w', 'h', 'vx', 'vy', 'rx', 'ry', 'st', 'face', 'onG', 'crouch', 'dj', 'airDash', 'airSpec', 'dashJ', 'kick', 'coyote', 'wall', 'drop', 't', 'adx', 'ady', 'sticky'];
+const FIELDS = ['x', 'y', 'w', 'h', 'vx', 'vy', 'rx', 'ry', 'st', 'face', 'onG', 'crouch', 'dj', 'airDash', 'airSpec', 'dashJ', 'kick', 'coyote', 'wall', 'drop', 't', 'adx', 'ady', 'sticky', 'pullT'];
+// The grapple hook, compared every frame too (null in both, or these all equal).
+const HOOK_FIELDS = ['x', 'y', 'vx', 'vy', 'd', 'st', 'len', 'surf', 'attF', 'top'];
 
 // Runs both builds side by side. script(frame) returns the held buttons for that frame.
 function compare(label, tx, ty, frames, script) {
@@ -55,6 +57,12 @@ function compare(label, tx, ty, frames, script) {
         assert.fail(`${label}: frame ${f + 1}, "${k}" is ${b[k]} in the new build but ${a[k]} in the prototype (held: ${held.join(' ') || 'nothing'}; state ${a.st})`);
       }
     }
+    const ha = P.hk, hb = G.hook;
+    if (!ha !== !hb) assert.fail(`${label}: frame ${f + 1}, the hook is ${hb ? hb.st : 'gone'} in the new build but ${ha ? ha.st : 'gone'} in the prototype (held: ${held.join(' ') || 'nothing'}; state ${a.st})`);
+    if (ha) for (const k of HOOK_FIELDS) {
+      if (!Object.is(ha[k], hb[k])) assert.fail(`${label}: frame ${f + 1}, hook "${k}" is ${hb[k]} in the new build but ${ha[k]} in the prototype (held: ${held.join(' ') || 'nothing'})`);
+    }
+    if (a.pullTo && JSON.stringify(a.pullTo) !== JSON.stringify(b.pullTo)) assert.fail(`${label}: frame ${f + 1}, pull-in target differs`);
   }
 }
 
@@ -87,6 +95,40 @@ for (const [name, tx, ty] of SPOTS) {
     for (let seed = 1; seed <= 6; seed++) compare(`${name}, seed ${seed}`, tx, ty, 1200, fuzzScript(seed * 101 + tx));
   });
 }
+
+// Grapple: the same random runs with RT mixed in, at the same spots plus ones near grapple
+// points and under drop-through platforms.
+const GRAPPLE_SPOTS = [...SPOTS, ['on the tunnel block', 52, 15], ['under the platforms', 88, 29], ['pit edge', 100, 29]];
+for (const [name, tx, ty] of GRAPPLE_SPOTS) {
+  test(`random movement with the grapple matches the prototype: ${name}`, () => {
+    for (let seed = 1; seed <= 6; seed++) compare(`${name} (grapple), seed ${seed}`, tx, ty, 1200, fuzzScript(seed * 977 + tx, ['l', 'r', 'u', 'd', 'a', 'b', 'rt']));
+  });
+}
+
+test('scripted grapple moves match the prototype', () => {
+  const seq = (...parts) => {
+    const list = [];
+    for (const [b, n] of parts) for (let i = 0; i < n; i++) list.push(b ? b.split(' ') : []);
+    return f => list[f] || [];
+  };
+  // Swing from the hook points over the pit, let go, catch the next one.
+  compare('swing over the pit', 100, 29, 400, seq(['', 4], ['u r rt', 30], ['r rt', 40], ['rt', 20], ['', 6], ['u r rt', 30], ['r rt', 60], ['a', 2], ['', 60]));
+  // Tap RT right after it hooks: pull in. Throw up-left at the block's wall and hold toward it to stick.
+  compare('pull in to a hook point', 100, 29, 200, seq(['', 4], ['u r rt', 6], ['u r', 40], ['', 60]));
+  compare('pull in to a wall and stick', 24, 29, 200, seq(['', 4], ['l u rt', 8], ['l', 60], ['l u', 30], ['', 20]));
+  // Throw too short: let go before it hooks and it comes back.
+  compare('let go early', 80, 29, 120, seq(['', 4], ['rt', 3], ['', 40], ['r rt', 4], ['', 40]));
+  // Change the aim right after throwing.
+  compare('re-aim', 100, 29, 160, seq(['', 4], ['r rt', 2], ['u r rt', 30], ['rt', 60], ['', 30]));
+  // Hook the underside of a drop-through platform, swing, jump off to land on top.
+  compare('platform underside', 88, 29, 260, seq(['', 4], ['u rt', 20], ['u rt', 30], ['r rt', 30], ['rt a', 2], ['', 80]));
+  // Hang from the ceiling, throw at it, keep holding RT, let go of Up: hang from the rope.
+  compare('ceiling to rope', 8, 29, 200, seq(['a u', 25], ['u', 10], ['u rt', 15], ['rt', 60], ['', 40]));
+  // Climb a wall, throw at it, hold RT, let go of the wall: hang from the rope.
+  compare('wall to rope', 14, 29, 220, seq(['r u', 40], ['r u rt', 10], ['rt', 60], ['rt l', 30], ['', 40]));
+  // Up and Down change the rope length while swinging.
+  compare('rope length', 110, 32, 260, seq(['', 4], ['u rt', 30], ['u rt', 40], ['d rt', 60], ['l rt', 40], ['', 40]));
+});
 
 test('scripted moves match the prototype', () => {
   const seq = (...parts) => {   // [buttons, frames] pairs
